@@ -10,7 +10,6 @@ import argparse
 import ast
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -22,10 +21,6 @@ import time
 from common import write_csv
 from primitives import account
 from metrics import parse, read
-
-
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def main():
@@ -106,8 +101,8 @@ def main():
     files += [p.resolve() for p in [args.area_cost_spec, args.template_cost_spec] if p]
     if args.schedule_outputs:
         files.append(root / "scripts/schedule_template_outputs.py")
-    manifest = dict(status="running", compiler=str(binary), compiler_sha256=sha(binary),
-        inputs={str(f): sha(f) for f in files}, apps=args.apps, ufs=args.ufs,
+    run_info = dict(status="running", compiler=str(binary),
+        inputs=[str(f) for f in files], apps=args.apps, ufs=args.ufs,
         jobs=args.jobs, timeout_seconds=args.timeout, latency_model="archived-delay",
         mining={a: {k: selection[a][k] for k in ["min_support", "max_iter"]} for a in args.apps},
         source="Figure8 single_func affine source for every variant",
@@ -117,21 +112,19 @@ def main():
         normalization="Archived Figure8 UF1 homogeneous cycles, held fixed across all stages and UFs",
         primary_selection="Minimum cycles, then minimum area, then minimum UF; failures retained",
         full_optional_selection="Choose among +FU and Full_on: report whether kernel fusion is actually selected",
-        area_model="Same all-template historical FU model as current Figure8; excludes full-chip overheads",
-        paper_modified=False)
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    manifest["stages"] = {k: v for k, v in manifest["stages"].items() if k in args.stages}
-    manifest["selection_file"] = str(selection_path)
-    manifest["area_filter_enabled"] = bool(args.area_cost_spec)
-    manifest["template_cost_spec_enabled"] = bool(args.template_cost_spec)
-    manifest["schedule_outputs"] = args.schedule_outputs
-    manifest["fusion_execution_model"] = args.fusion_execution_model
-    manifest["fusion_semantic_guards"] = args.fusion_semantic_guards
-    manifest["uf_vector"] = args.uf_vector
-    manifest["fusion_max_res_mii"] = args.fusion_max_res_mii
-    manifest["fusion_max_fanout"] = args.fusion_max_fanout
-    manifest["backtrack_config"] = args.backtrack_config
-    (output / "runner_snapshot.py").write_bytes(Path(__file__).read_bytes())
+        area_model="Same all-template historical FU model as current Figure8; excludes full-chip overheads")
+    (output / "run.json").write_text(json.dumps(run_info, indent=2) + "\n")
+    run_info["stages"] = {k: v for k, v in run_info["stages"].items() if k in args.stages}
+    run_info["selection_file"] = str(selection_path)
+    run_info["area_filter_enabled"] = bool(args.area_cost_spec)
+    run_info["template_cost_spec_enabled"] = bool(args.template_cost_spec)
+    run_info["schedule_outputs"] = args.schedule_outputs
+    run_info["fusion_execution_model"] = args.fusion_execution_model
+    run_info["fusion_semantic_guards"] = args.fusion_semantic_guards
+    run_info["uf_vector"] = args.uf_vector
+    run_info["fusion_max_res_mii"] = args.fusion_max_res_mii
+    run_info["fusion_max_fanout"] = args.fusion_max_fanout
+    run_info["backtrack_config"] = args.backtrack_config
 
     def run_point(app, uf):
         if args.uf_vector:
@@ -262,9 +255,7 @@ def main():
                         area=estimated_area, templates=len(templates), patterns=len(used), kernels=len(records),
                         utilization_pct=min(100, 100 * values["primitive_density"]),
                         raw_utilization_pct=100 * values["primitive_density"],
-                        mapping=str(mapped), mapping_sha256=sha(mapped), hardware_sha256=sha(hw),
-                        input_sha256=sha(prepared / "before.mlir"), fused_sha256=sha(prepared / "fused.mlir"),
-                        latency_sha256=sha(prepared / "latency.yaml"), primitive_audit="pass", coverage_audit="pass")
+                        mapping=str(mapped), primitive_audit="pass", coverage_audit="pass")
                 except (RuntimeError, ValueError) as error:
                     row["failure"] = str(error)
                 folder.mkdir(exist_ok=True)
@@ -298,9 +289,9 @@ def main():
             summary.append(dict(stage=stage, apps=len(group), complete=len(group) == len(args.apps),
                                 **{key: statistics.mean(r[key] for r in group) for key in ["speedup", "ae", "utilization_pct"]}))
     write_csv(output / "summary.csv", summary)
-    manifest.update(status="completed_with_failures" if any(r["status"] != "mapped" for r in results) else "completed",
+    run_info.update(status="completed_with_failures" if any(r["status"] != "mapped" for r in results) else "completed",
                     total_cases=len(results), mapped_cases=sum(r["status"] == "mapped" for r in results))
-    (output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (output / "run.json").write_text(json.dumps(run_info, indent=2) + "\n")
     print(json.dumps(summary, indent=2), flush=True)
 
 

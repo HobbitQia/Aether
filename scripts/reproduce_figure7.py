@@ -2,7 +2,6 @@
 """Compile the ten selected C kernels and reproduce Figure 7 Aether mappings."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -22,7 +21,7 @@ def main():
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
     configs=json.loads((ROOT/'config/figure7.json').read_text())
     opt=ROOT/'bin/kernel-opt';arch=ROOT/'config/kernel_architecture.yaml'
-    manifest=dict(compiler_sha256=hashlib.sha256(opt.read_bytes()).hexdigest(),cases=[],input='C source',status='running')
+    run_info=dict(compiler=str(opt),cases=[],input='C source',status='running')
 
     def case(cfg):
         k=cfg['kernel'];d=out/'figure7'/k/'Aether';d.mkdir(parents=True)
@@ -55,14 +54,14 @@ def main():
         compile(d/'latency.mlir',d/'data_mov.mlir',['--insert-data-mov'],'data_mov')
         compile(d/'data_mov.mlir',d/'mapped.mlir',[f'--architecture-spec={arch}',f'--map-to-accelerator=mapping-strategy=heuristic backtrack-config=customized tile-sharing-mode=inclusive hardware-config={hw}'],'map')
         execute([sys.executable,ROOT/'scripts/check_schedule.py',d/'mapped.mlir',hw],'check_schedule')
-        return dict(**cfg,status='mapped',source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+        return dict(**cfg,status='mapped')
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for f in as_completed([pool.submit(case,c) for c in configs]):
-            r=f.result();manifest['cases'].append(r)
-            (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+            r=f.result();run_info['cases'].append(r)
+            (out/'run.json').write_text(json.dumps(run_info,indent=2)+'\n')
             print(r['kernel'],'mapped',flush=True)
-    manifest['status']='completed'
-    (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    run_info['status']='completed'
+    (out/'run.json').write_text(json.dumps(run_info,indent=2)+'\n')
     subprocess.run([sys.executable,ROOT/'scripts/recount.py','--fresh',out,'--output',out/'tables','--figures','7'],check=True)
 
 

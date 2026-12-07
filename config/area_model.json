@@ -51,7 +51,6 @@
   },
   "reference_scope": "Baseline FU area per tile",
   "provenance": "data/area_model/fu_model.py",
-  "provenance_sha256": "8f3931eae7c16578f8460c72c571f6974551dfe5a9315acbe721cb3886d8e7ea",
   "characterization_status": "FU estimation table",
   "alpha": 0.5,
   "operation_cost_notes": {

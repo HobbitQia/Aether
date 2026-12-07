@@ -6,7 +6,6 @@ RUN ?= results/run
 .PHONY: check figures figure7 applications figure12 reproduce build
 
 check:
-	$(PYTHON) scripts/verify_files.py
 	$(PYTHON) scripts/recount.py
 
 figures: check

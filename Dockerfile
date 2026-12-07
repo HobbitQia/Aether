@@ -22,7 +22,6 @@ COPY . /opt/aether/
 RUN test "$(uname -m)" = x86_64 \
     && mkdir -p results \
     && chmod -R a+rX /opt/aether \
-    && python3 scripts/verify_files.py \
     && bin/kernel-opt --version \
     && bin/application-opt --version \
     && bin/mlir-translate --version \
