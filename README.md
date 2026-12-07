@@ -4,7 +4,7 @@ This repo is for the HPCA 2027 paper **Aether: An Agile Framework for CGRA Custo
 
 The artifact includes compiler sources, toolchains, workloads, saved mappings and plotting scripts for Figures 7, 8, 9 and 12. Figure 1 uses the LLaMA results from Figure 8, while Figure 12, Table II and Section VI-F describe the same physical implementation.
 
-Figures 10 and 11 and comparisons with specialized third-party CGRAs are outside the scope of this package.
+Figures 10 and 11, the additional comparisons with Neura and PICACHU, and the baseline power comparisons in Section VI-F are outside the scope of this package.
 
 ## Outline
 
@@ -154,7 +154,7 @@ Experiment settings are recorded in `config/figure7.json` and `config/applicatio
 
 ## Evaluation details
 
-DSAGEN, APEX and Plaid compiler optimizations and hardware designs are reimplemented within the same framework. The comparisons use a common 4×4 array, clock frequency, synthesis flow and compilation infrastructure, while retaining each method's customization strategy and multi-cycle execution model.
+The paper compares Aether with DSAGEN, APEX and Plaid under a common 4×4 architecture setting. This artifact recompiles Aether workloads and uses archived baseline mappings for Figure 7 and the comparison table in `data/figure8/comparisons.csv` for Figure 8.
 
 All experiments use a 4×4 array, with kernel speedup defined as baseline II / Aether II. Application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count. Application results are weighted by execution, and all reported utilization values are capped at 100%.
 
@@ -162,7 +162,7 @@ Multiple primitives within fused templates and overlapping operations are counte
 
 The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm². Workloads with four-lane integer vector operations include dedicated multiply and reduction resources in every compared design and its normalization baseline. These resources are estimated as four scalar multipliers and three adders per PE, respectively.
 
-The workflow recompiles Aether workloads and uses saved mappings for Figure 7 baselines. Figure 8 baseline values are stored in `data/figure8/comparisons.csv`, including proportional estimates for APEX/DSAGEN AE and all three Harris DSAGEN metrics.
+The Figure 8 comparison table includes proportional estimates for APEX/DSAGEN AE and all three Harris DSAGEN metrics. Software mapping uses 1 GHz for latency quantization, while the archived physical implementation uses 800 MHz.
 
 ## Directory structure
 

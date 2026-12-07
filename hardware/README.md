@@ -42,6 +42,8 @@ The script checks the complete cell-type inventory against the archived report a
 
 Figure 12 is exported from the archived layout PDF, and the workflow does not rerun synthesis or place-and-route.
 
+The power checks cover Aether. The APEX, DSAGEN and Plaid power comparisons in Section VI-F are outside this workflow because their implementation reports are not included.
+
 ## Report correspondence
 
 The table below reports areas in µm² and power in mW. Innovus stage values are recorded in [`cgra_DETAILS.rpt`](../data/figure12/cgra_DETAILS.rpt), with links to the corresponding power reports in the table.
