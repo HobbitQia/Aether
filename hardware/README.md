@@ -1,6 +1,6 @@
 # Hardware
 
-The AE workflow reproduces compiler optimization and mapping results for Figures 7 to 9 and checks saved layout geometry for Figure 12. The independent checks in `scripts/check_schedule.py` cover template occupancy, mutual exclusion and port constraints in software schedules. These checks validate scheduling constraints without verifying RTL execution.
+Figure 12, Table II and Section VI-F describe the same physical implementation. Hardware evaluation checks the reported area and power against archived implementation reports and exports the saved layout. Run `make figure12 RUN=results/run1` to produce `table2.csv`, `hardware.json` and `checks.json` under `results/run1/layout/`, together with `results/run1/figures/figure12.pdf`.
 
 | Path | Contents |
 | --- | --- |
@@ -8,9 +8,26 @@ The AE workflow reproduces compiler optimization and mapping results for Figures
 | `source/synthesize.tcl` | Reference Design Compiler synthesis and Innovus handoff script |
 | `revised/synthesize.tcl`, `revised/cgra.sdc` | Original 800 MHz synthesis script and generated timing constraints |
 | `revised/` | Revised netlist, synthesis reports and archived Innovus power reports |
+| `revised/area_breakdown/` | Archived area summaries by tile, hierarchy and cell type |
 | `../data/figure12/` | Saved layout, DEF and physical-design summary for Figure 12 |
 
 The reference RTL and revised implementation are separate archived snapshots whose equivalence has not been established. The reference RTL blocks new template dispatch while a composite template is active. It therefore does not demonstrate the nonblocking execution across templates described in Section V-B. The available archives did not contain the template RTL generator or a complete Innovus flow. Automatic RTL generation and reproduction of the revised physical implementation are consequently outside this package's validation scope.
+
+## Numerical checks
+
+`scripts/check_hardware.py`, invoked by `make figure12` and `make check`, checks the following reported values. Expected paper values are stored in `reference/hardware.json`, and mismatches cause a nonzero exit code.
+
+| Paper result | Check against archived evidence |
+| --- | --- |
+| Table II Tile area, 50,292.6 µm² | Sum the 16 tile rows in `innovus_area_by_tile.csv` |
+| Table II Controller area, 37,134.4 µm² | Read the `non_tile` aggregate used for the paper's Controller row |
+| Standard-cell area, 87,427.0 µm² | Cross-check tile, hierarchy and cell-type sums against the postRouteOpt summary |
+| Table II total, 89,694.0 µm², and top-level shares | Add the cited SPM area of 2,267.0 µm² and recompute the total and percentages |
+| Section VI-F power, 344.8 mW, at 800 MHz | Compare the detailed postRouteOpt power report with the physical-design summary and read the clock period |
+
+Area, power and percentage comparisons allow half a unit in the paper's last reported decimal place. Cross-checks between archived reports use their available numerical precision. The SPM value is an input from the cited SRAM study. The tile-internal percentages for FUs, control memory, register files, crossbars and other logic are not independently verified because the archived hierarchy does not provide the complete category assignment used in Table II.
+
+Figure 12 is exported from the archived layout PDF, and the workflow does not rerun synthesis or place-and-route.
 
 ## Report correspondence
 
@@ -60,4 +77,4 @@ export ASAP7_LIB_DIR=/path/to/asap7/db
 dc_shell -f hardware/source/synthesize.tcl
 ```
 
-The script reads the adjacent `tile.v` and `cgra.v`, then writes netlists, SDC constraints and reports to `build/hardware/`. It exports files for Innovus without running place-and-route, and the complete Innovus flow is not included. Docker does not bundle the EDA tools or `.db` libraries, which are unnecessary for `make figure12` because it uses the saved layout and DEF.
+The script reads the adjacent `tile.v` and `cgra.v`, then writes netlists, SDC constraints and reports to `build/hardware/`. It exports files for Innovus without running place-and-route, and the complete Innovus flow is not included. Docker does not bundle the EDA tools or `.db` libraries, which are unnecessary for `make figure12` because it uses archived reports and the saved layout PDF.

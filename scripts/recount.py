@@ -2,14 +2,13 @@
 """Recompute the selected figures from saved or freshly generated mappings."""
 import argparse
 import csv
-import gzip
 import json
 from pathlib import Path
-import re
 import statistics
-from common import ROOT, APPS, KERNELS, area, write_csv
+from common import ROOT, APPS, KERNELS, area, vector_area, vector_fus, write_csv
 from metrics import read
 from primitives import account
+from check_hardware import validate as validate_hardware
 
 
 def main():
@@ -32,12 +31,18 @@ def main():
             k,method=ref['kernel'],ref['method'];directory=ROOT/f'data/figure7/{k}/{method}'
             if args.fresh and method=='Aether':directory=args.fresh/'figure7'/k/method
             mapping=directory/'mapped.mlir';metrics=read(mapping);counts,_=account(mapping.read_text())
-            baseline=read(ROOT/f'data/figure7/{k}/baseline/mapped.mlir')['ii']
-            design=area(directory/'hardware.json') if method in ['Aether','APEX'] else constants['plaid_area'] if method=='Plaid' else base
+            baseline_mapping=ROOT/f'data/figure7/{k}/baseline/mapped.mlir'
+            baseline=read(baseline_mapping)['ii']
+            if vector_fus(mapping) != vector_fus(baseline_mapping):
+                raise ValueError(f'Vector requirements differ from baseline for {k}/{method}')
+            vector_extension=vector_area(baseline_mapping)
+            workload_base=base+vector_extension
+            design=area(directory/'hardware.json', mapping) if method in ['Aether','APEX'] else constants['plaid_area']+vector_extension if method=='Plaid' else workload_base
             row=dict(figure=7,kernel=k,method=method,uf=int(ref['uf']),ii=metrics['ii'],baseline_ii=baseline,
-                speedup=baseline/metrics['ii'],ae=baseline/metrics['ii']*base/design,area=design,
+                speedup=baseline/metrics['ii'],ae=baseline/metrics['ii']*workload_base/design,area=design,
+                baseline_area=workload_base,vector_area=vector_extension,
                 utilization_pct=min(100,100*counts['primitive_density']),raw_utilization_pct=100*counts['primitive_density'])
-            check(row,ref,['ii','baseline_ii','speedup','ae','area','utilization_pct','raw_utilization_pct']);rows.append(row)
+            check(row,ref,['ii','baseline_ii','speedup','ae','area','baseline_area','vector_area','utilization_pct','raw_utilization_pct']);rows.append(row)
         for k in KERNELS:
             mapping=ROOT/f'data/figure7/{k}/baseline/mapped.mlir';counts,_=account(mapping.read_text())
             controls.append(dict(kernel=k,ii=read(mapping)['ii'],utilization_pct=min(100,100*counts['primitive_density'])))
@@ -63,15 +68,8 @@ def main():
             f8 += [dict(figure=8,app=r['app'],method=r['method'],**{k:float(r[k]) for k in ['speedup','ae','utilization_pct']},source=r['source']) for r in comparisons]
             write_csv(out/'figure8.csv',f8);summary['figure8']=summary['figure9']['Full_on']
     if '12' in args.figures:
-        header=''
-        with gzip.open(ROOT/'data/figure12/cgra.def.gz','rt') as f:
-            for line in f:
-                header+=line
-                if line.startswith('DIEAREA'):break
-        unit=int(re.search(r'UNITS DISTANCE MICRONS (\d+)',header)[1])
-        x0,y0,x1,y1=map(int,re.findall(r'\d+',re.search(r'DIEAREA ([^;]+)',header)[1]))
-        result=dict(die_area_um2=(x1-x0)*(y1-y0)/unit**2,layout='data/figure12/layout.pdf',geometry='data/figure12/cgra.def.gz')
-        assert abs(result['die_area_um2']-306701.0)<.051
+        result,hardware_checks=validate_hardware(out)
+        checks.extend(hardware_checks)
         (out/'figure12.json').write_text(json.dumps(result,indent=2)+'\n');summary['figure12']=result
     (out/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     (out/'checks.json').write_text(json.dumps(dict(passed=True,checks=checks),indent=2)+'\n')

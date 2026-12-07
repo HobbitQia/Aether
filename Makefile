@@ -6,6 +6,7 @@ RUN ?= results/run
 .PHONY: check figures figure7 applications figure12 reproduce build
 
 check:
+	$(PYTHON) -m unittest discover -s tests
 	$(PYTHON) scripts/recount.py
 
 figures: check

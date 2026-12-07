@@ -2,7 +2,7 @@
 
 This repo is for the HPCA 2027 paper **Aether: An Agile Framework for CGRA Customization via Coordinated Hierarchical Fusion**.
 
-The artifact includes compiler sources, toolchains, workloads, saved mappings and plotting scripts for Figures 7, 8, 9 and 12.
+The artifact includes compiler sources, toolchains, workloads, saved mappings and plotting scripts for Figures 7, 8, 9 and 12. Figure 1 uses the LLaMA results from Figure 8, while Figure 12, Table II and Section VI-F describe the same physical implementation.
 
 Figures 10 and 11 and comparisons with specialized third-party CGRAs are outside the scope of this package.
 
@@ -88,7 +88,7 @@ docker run --rm --platform linux/amd64 --network none \
   -e RUN_TAG=run1 -e JOBS=4 -e TIMEOUT=240 aether-ae:latest
 ```
 
-The default workflow checks saved results, reruns Aether for Figures 7 to 9 and exports Figure 12. PDFs are in `docker-results/run1/figures/`, with logs and mappings under `docker-results/run1/`.
+The default workflow checks saved results, reruns Aether for Figures 7 to 9, checks the hardware area and power reports, and exports Figure 12. PDFs are in `docker-results/run1/figures/`, with logs and mappings under `docker-results/run1/`.
 
 Append `figures` after the image name to plot saved mappings, or `check` to recompute tables only. These modes write to `docker-results/figures/` and `docker-results/tables/`.
 
@@ -102,19 +102,20 @@ make reproduce RUN=results/run1 JOBS=4 TIMEOUT=240
 
 For individual experiments, use `make figure7`, `make applications` (Figures 8 and 9), or `make figure12` with the options shown above.
 
-Saved-result tables and plots are in `results/tables/` and `results/figures/`, while fresh mappings are under `RUN/kernels/` and `RUN/applications/`. Both workflows place all four PDFs in `RUN/figures/` and Figure 12 geometry checks in `RUN/layout/`. Local execution uses `results/run` unless a different `RUN` path is specified.
+Saved-result tables and plots are in `results/tables/` and `results/figures/`, while fresh mappings are under `RUN/kernels/` and `RUN/applications/`. Both workflows place all four PDFs in `RUN/figures/` and hardware tables and checks in `RUN/layout/`. Local execution uses `results/run` unless a different `RUN` path is specified.
 
 For either workflow, use a new `RUN_TAG` or `RUN` for each execution. `JOBS` controls parallelism, while `TIMEOUT` sets the per-stage limit in seconds. The default timeout is 240 seconds, which can be increased to 1800 for slower hosts or emulation. Direct script invocations accept the same setting through `--timeout`. Runs typically take a few minutes on a multicore workstation.
 
 ### Validation and success criteria
 
-Full reproduction automatically runs three checks:
+Full reproduction automatically runs the following checks:
 
 | Script | Validation |
 | --- | --- |
 | `recount.py` | Recomputes kernel and application-stage metrics for comparison with `reference/figure7.csv` and `reference/figure9.csv`. The comparison uses an absolute tolerance of `1e-8`. Figure 8 Aether results use the same Full mappings as Figure 9. |
 | `check_schedule.py` | Independently checks template bindings, occupancy modulo II, template mutual exclusion and at most one input event and one output event per PE per cycle. |
 | `check_applications.py` | Checks schedules for every application and fusion stage. For Harris, LSTM and LLaMA, executes task IR before and after fusion with eight seeds (0 to 7). All argument buffers are compared with independent reference implementations. For ResNet, verifies that fusion leaves the IR byte-identical. |
+| `check_hardware.py` | Recomputes Table II top-level areas and shares from archived area reports plus the cited SPM input. Cross-checks Section VI-F power and clock frequency against the postRouteOpt reports. |
 
 A successful full run exits with code 0 and produces the following files. Here `RUN` is `results/run1` for the local example or `docker-results/run1` for Docker.
 
@@ -133,7 +134,7 @@ Arithmetic means over ten kernels or four applications:
 
 | Series | Speedup | AE | Utilization |
 | --- | ---: | ---: | ---: |
-| Figure 7: Aether | 1.86 | 1.68 | 65.97% |
+| Figure 7: Aether | 1.86 | 1.69 | 65.97% |
 | Figure 8 / Figure 9 Full | 2.73 | 2.11 | 65.38% |
 | Figure 9 DFG | 2.08 | 1.32 | 51.29% |
 | Figure 9 +FU | 2.08 | 1.72 | 51.29% |
@@ -147,17 +148,19 @@ Key paper comparisons, computed from unrounded arithmetic means:
 | Figure 9 +FU / DFG AE | 1.30× | `applications/tables/figure9.csv` |
 | Figure 9 Full / +FU speedup | 1.31× | `applications/tables/figure9.csv` |
 
-Figure 12 exports the saved post-route layout and verifies a DEF die area of **306701.05 µm²**. This step uses archived results without rerunning synthesis or place-and-route.
+The hardware checks reproduce Table II's tile area of **50292.6 µm²**, controller area of **37134.4 µm²**, total area of **89694.0 µm²** including the cited SPM, and their top-level shares. They also verify Section VI-F's power of **344.8 mW** at **800 MHz** against archived reports. Results are written to `RUN/layout/table2.csv` and `RUN/layout/hardware.json`. Figure 12 exports the saved layout. The [hardware numerical checks](hardware/README.md#numerical-checks) describe the evidence and coverage, including the tile-internal percentages that are not independently verified. This workflow uses archived results without rerunning synthesis or place-and-route.
 
 Experiment settings are recorded in `config/figure7.json` and `config/applications.json`, and fresh results are checked against `reference/`. Figures 8 and 9 share the same Full application results.
 
 ## Evaluation details
 
+DSAGEN, APEX and Plaid compiler optimizations and hardware designs are reimplemented within the same framework. The comparisons use a common 4×4 array, clock frequency, synthesis flow and compilation infrastructure, while retaining each method's customization strategy and multi-cycle execution model.
+
 All experiments use a 4×4 array, with kernel speedup defined as baseline II / Aether II. Application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count. Application results are weighted by execution, and all reported utilization values are capped at 100%.
 
 Multiple primitives within fused templates and overlapping operations are counted separately, so the raw primitive-operation density can exceed 100%.
 
-The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm².
+The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm². Workloads with four-lane integer vector operations include dedicated multiply and reduction resources in every compared design and its normalization baseline. These resources are estimated as four scalar multipliers and three adders per PE, respectively.
 
 The workflow recompiles Aether workloads and uses saved mappings for Figure 7 baselines. Figure 8 baseline values are stored in `data/figure8/comparisons.csv`, including proportional estimates for APEX/DSAGEN AE and all three Harris DSAGEN metrics.
 
@@ -172,6 +175,7 @@ The workflow recompiles Aether workloads and uses saved mappings for Figure 7 ba
 | `data/` | Inputs, saved mappings, templates and layout geometry |
 | `hardware/` | RTL, netlist and synthesis reports, described in the [hardware README](hardware/README.md) |
 | `scripts/` | Compilation, result checks and plotting |
+| `tests/` | Regression checks for FU area accounting |
 | `figures/` | Plot styles |
 | `reference/` | Expected results |
 

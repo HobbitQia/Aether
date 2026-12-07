@@ -1,0 +1,15 @@
+{
+  "table_ii": {
+    "tiles_area_um2": 50292.6,
+    "controller_area_um2": 37134.4,
+    "spm_area_um2": 2267.0,
+    "total_area_um2": 89694.0,
+    "tiles_pct": 56.1,
+    "controller_pct": 41.4,
+    "spm_pct": 2.5
+  },
+  "section_vi_f": {
+    "power_mw": 344.8,
+    "clock_mhz": 800.0
+  }
+}
