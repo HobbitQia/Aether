@@ -4,12 +4,14 @@ This repo is for the HPCA 2027 paper **Aether: An Agile Framework for CGRA Custo
 
 The artifact includes compiler sources, toolchains, workloads, saved mappings and plotting scripts for Figures 7, 8, 9 and 12.
 
+Figures 10 and 11 and comparisons with specialized third-party CGRAs are outside the scope of this package.
+
 ## Outline
 
 - [Setup](#setup)
 - [Reproduction](#reproduction)
 - [Expected results](#expected-results)
-- [Evaluation Details](#evaluation-details)
+- [Evaluation details](#evaluation-details)
 - [Directory structure](#directory-structure)
 - [License](#license)
 
@@ -98,6 +100,8 @@ make figures     # Plot saved results
 make reproduce RUN=results/run1 JOBS=4 TIMEOUT=240
 ```
 
+For individual experiments, use `make figure7`, `make applications` (Figures 8 and 9), or `make figure12` with the options shown above.
+
 Saved-result tables and plots are in `results/tables/` and `results/figures/`, while fresh mappings are under `RUN/kernels/` and `RUN/applications/`. Both workflows place all four PDFs in `RUN/figures/` and Figure 12 geometry checks in `RUN/layout/`. Local execution uses `results/run` unless a different `RUN` path is specified.
 
 For either workflow, use a new `RUN_TAG` or `RUN` for each execution. `JOBS` controls parallelism, while `TIMEOUT` sets the per-stage limit in seconds. The default timeout is 240 seconds, which can be increased to 1800 for slower hosts or emulation. Direct script invocations accept the same setting through `--timeout`. Runs typically take a few minutes on a multicore workstation.
@@ -147,7 +151,7 @@ Figure 12 exports the saved post-route layout and verifies a DEF die area of **3
 
 Experiment settings are recorded in `config/figure7.json` and `config/applications.json`, and fresh results are checked against `reference/`. Figures 8 and 9 share the same Full application results.
 
-## Evaluation Details
+## Evaluation details
 
 All experiments use a 4×4 array, with kernel speedup defined as baseline II / Aether II. Application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count. Application results are weighted by execution, and all reported utilization values are capped at 100%.
 
