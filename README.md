@@ -64,6 +64,10 @@ make build LLVM_ROOT=/path/to/llvm-project JOBS=4
 
 Figure 7 uses Clang 14.0.6 and `kernel-opt`; Figures 8/9 use `application-opt`.
 
+### 5. Hardware tools (optional)
+
+The archived hardware results use Synopsys Design Compiler L-2016.03-SP1, Cadence Innovus 20.10-p004_1 and the ASAP7 RVT TT library. These tools are separate from the Docker environment and are not required for `make figure12`. See [hardware setup and synthesis commands](hardware/README.md) for settings and invocation.
+
 ## Reproduction
 
 ### Docker
@@ -120,7 +124,7 @@ Aether workloads are recompiled. Figure 7 baselines use saved mappings. Figure 8
 | `compiler/` | Kernel and application compiler sources |
 | `config/` | Experiment parameters, architecture and area models |
 | `data/` | Inputs, saved mappings, templates and layout geometry |
-| `hardware/` | RTL, netlist and synthesis reports; origins in `SOURCE.json` |
+| `hardware/` | RTL, netlist and synthesis reports; see [hardware README](hardware/README.md) |
 | `scripts/` | Compilation, result checks and plotting |
 | `figures/` | Plot styles |
 | `reference/` | Expected results |

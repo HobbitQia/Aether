@@ -1,9 +1,12 @@
 ############################################################################
 # 1. 基础环境设置
 ############################################################################
-set work_path "/workspace/codes"
+set work_path [file dirname [file normalize [info script]]]
 set search_path [list . $work_path]
-set output_path "${work_path}/code/phdyear0/jiajunswork/innovus_handoff"
+if {[info exists ::env(ASAP7_LIB_DIR)]} {
+    lappend search_path $::env(ASAP7_LIB_DIR)
+}
+set output_path [file normalize [file join $work_path .. .. build hardware]]
 
 file mkdir $output_path
 
@@ -34,8 +37,8 @@ set link_library   [concat "*" $target_library]
 # 2) 新格式: {相对 work_path 的 .v 路径 顶层模块名 输出前缀}
 #    适合文件名与顶层模块名不同，或者设计文件放在子目录里的情况
 set design_list [list \
-    {code/phdyear0/jiajunswork/tile.v TileMultiTemplateRTL tile} \
-    {code/phdyear0/jiajunswork/cgra.v Cgra4x4TemplateRTL cgra} \
+    {tile.v TileMultiTemplateRTL tile} \
+    {cgra.v Cgra4x4TemplateRTL cgra} \
 
 
 ]
