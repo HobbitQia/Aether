@@ -41,6 +41,8 @@ def main():
             row=dict(figure=7,kernel=k,method=method,uf=int(ref['uf']),ii=metrics['ii'],baseline_ii=baseline,
                 speedup=baseline/metrics['ii'],ae=baseline/metrics['ii']*workload_base/design,area=design,
                 baseline_area=workload_base,vector_area=vector_extension,
+                # Each primitive operation inside a fused template is counted separately, and inclusive execution allows multiple templates to overlap on the same tile.
+                # As a result, raw primitive density can exceed 100% (for example, 126.25% on spmv), so reported utilization is capped at 100% while raw_utilization_pct is retained in the output table.
                 utilization_pct=min(100,100*counts['primitive_density']),raw_utilization_pct=100*counts['primitive_density'])
             check(row,ref,['ii','baseline_ii','speedup','ae','area','baseline_area','vector_area','utilization_pct','raw_utilization_pct']);rows.append(row)
         for k in KERNELS:

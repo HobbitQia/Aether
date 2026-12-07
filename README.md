@@ -14,6 +14,7 @@ Figures 10 and 11, the additional comparisons with Neura and PICACHU, and the ba
 - [Evaluation details](#evaluation-details)
 - [Directory structure](#directory-structure)
 - [License](#license)
+- [Acknowledgments](#acknowledgments)
 
 ## Setup
 
@@ -158,9 +159,7 @@ The paper compares Aether with DSAGEN, APEX and Plaid under a common 4×4 archit
 
 All experiments use a 4×4 array, with kernel speedup defined as baseline II / Aether II. Application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count. Application results are weighted by execution, and all reported utilization values are capped at 100%.
 
-Multiple primitives within fused templates and overlapping operations are counted separately, so the raw primitive-operation density can exceed 100%.
-
-The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm². Workloads with four-lane integer vector operations include dedicated multiply and reduction resources in every compared design and its normalization baseline. These resources are estimated as four scalar multipliers and three adders per PE, respectively.
+The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm².
 
 The Figure 8 comparison table includes proportional estimates for APEX/DSAGEN AE and all three Harris DSAGEN metrics. Software mapping uses 1 GHz for latency quantization, while the archived physical implementation uses 800 MHz.
 
@@ -182,3 +181,7 @@ The Figure 8 comparison table includes proportional estimates for APEX/DSAGEN AE
 ## License
 
 Original Aether code is licensed under [Apache-2.0](LICENSE), while third-party components retain their respective licenses. LLVM/MLIR terms are included in [licenses/LLVM.txt](licenses/LLVM.txt), and bundled Clang 14 package notices are in `bin/clang14/root/usr/share/doc/*/copyright`. The repository license does not grant rights to proprietary EDA tools or standard-cell libraries.
+
+## Acknowledgments
+
+The compiler infrastructure in `compiler/` builds upon [Neura](https://github.com/coredac/neura), and the archived CGRA RTL in `hardware/` builds upon [VectorCGRA](https://github.com/tancheng/VectorCGRA). We thank the contributors of both projects for open-sourcing their work.
