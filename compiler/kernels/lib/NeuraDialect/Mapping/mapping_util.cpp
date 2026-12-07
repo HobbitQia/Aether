@@ -1,0 +1,1545 @@
+#include <deque>
+#include <queue>
+
+#include "NeuraDialect/Mapping/mapping_util.h"
+#include "NeuraDialect/NeuraOps.h"
+#include "mlir/Dialect/Func/IR/FuncOps.h"
+#include "mlir/IR/BuiltinAttributes.h"
+#include "mlir/IR/Operation.h"
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
+#include "llvm/Support/Error.h"
+#include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/raw_ostream.h"
+#include <cassert>
+
+using namespace mlir;
+using namespace mlir::neura;
+
+// Constants for award calculation.
+constexpr int kAwardProximityScale = 1;
+constexpr int kAwardBackwardProximityScale = 1;
+constexpr int kAwardBaseMultiplier = 1;
+constexpr int kAwardCriticalBonusDiv = 1;
+
+// Congestion penalty coefficients (tunable).
+constexpr int kStrongCongestionPenalty = 60; // used for high fan-in ops (>=3)
+constexpr int kWeakCongestionPenalty = 15;   // used for low fan-in ops
+
+namespace mlir {
+namespace neura {
+OperationKind getOperationKindFromMlirOp(Operation *op) {
+  // Integer arithmetic operations
+  if (isa<neura::AddOp>(op))
+    return IAdd;
+  if (isa<neura::SubOp>(op))
+    return ISub;
+  if (isa<neura::MulOp>(op))
+    return IMul;
+  if (isa<neura::DivOp>(op))
+    return IDiv;
+  if (isa<neura::RemOp>(op))
+    return IRem;
+
+  // Floating-point arithmetic operations
+  if (isa<neura::FAddOp>(op))
+    return FAdd;
+  if (isa<neura::FSubOp>(op))
+    return FSub;
+  if (isa<neura::FMulOp>(op))
+    return FMul;
+  if (isa<neura::FDivOp>(op))
+    return FDiv;
+
+  // Memory operations
+  if (isa<neura::LoadOp>(op))
+    return ILoad;
+  if (isa<neura::StoreOp>(op))
+    return IStore;
+  if (isa<neura::LoadIndexedOp>(op))
+    return ILoadIndexed;
+  if (isa<neura::StoreIndexedOp>(op))
+    return IStoreIndexed;
+  if (isa<neura::AllocaOp>(op))
+    return IAlloca;
+
+  // Logical operations
+  if (isa<neura::OrOp>(op))
+    return IOr;
+  if (isa<neura::NotOp>(op))
+    return INot;
+  if (isa<neura::ICmpOp>(op))
+    return ICmp;
+  if (isa<neura::FCmpOp>(op))
+    return FCmp;
+  if (isa<neura::SelOp>(op))
+    return ISel;
+
+  // Type conversion operations
+  if (isa<neura::CastOp>(op))
+    return ICast;
+  if (isa<neura::SExtOp>(op))
+    return ISExt;
+  if (isa<neura::ZExtOp>(op))
+    return IZExt;
+  if (isa<neura::ShlOp>(op))
+    return IShl;
+
+  // Vector operations
+  if (isa<neura::VFMulOp>(op))
+    return VFMul;
+
+  // Fused operations
+  if (isa<neura::FAddFAddOp>(op))
+    return FAddFAdd;
+  if (isa<neura::FMulFAddOp>(op))
+    return FMulFAdd;
+
+  // Control flow operations
+  if (isa<neura::ReturnOp>(op))
+    return IReturn;
+  if (isa<neura::PhiOp>(op))
+    return IPhi;
+
+  // Data movement operations
+  if (isa<neura::DataMovOp>(op))
+    return IDataMov;
+  if (isa<neura::CtrlMovOp>(op))
+    return ICtrlMov;
+
+  // Predicate operations
+  if (isa<neura::ReserveOp>(op))
+    return IReserve;
+  if (isa<neura::GrantPredicateOp>(op))
+    return IGrantPredicate;
+  if (isa<neura::GrantOnceOp>(op))
+    return IGrantOnce;
+  if (isa<neura::GrantAlwaysOp>(op))
+    return IGrantAlways;
+
+  // Loop control operations
+  if (isa<neura::LoopControlOp>(op))
+    return ILoopControl;
+
+  // Constant operations
+  if (isa<neura::ConstantOp>(op))
+    return IConstant;
+
+  // Default fallback
+  return IAdd;
+}
+
+// Returns true if the operation does not need CGRA tile placement.
+bool is_non_materialized(Operation *op) {
+  // Returns true if the operation does not need CGRA tile placement.
+  return mlir::isa<neura::ReserveOp, neura::CtrlMovOp, neura::DataMovOp,
+                   neura::YieldOp>(op);
+}
+
+} // namespace neura
+} // namespace mlir
+
+namespace {
+// Traverses (backward) the operation graph starting from the given operation
+// towards reserve_value.
+void traverseAlongPath(Operation *op, Value reserve_value,
+                       std::deque<Operation *> &current_path,
+                       DenseSet<Operation *> &visited_in_path,
+                       SmallVector<RecurrenceCycle, 4> &collected_paths) {
+  if (!op || visited_in_path.contains(op)) {
+    if (visited_in_path.contains(op)) {
+      llvm::errs() << "Skipping already visited operation: " << *op << "\n";
+    }
+    return;
+  }
+  visited_in_path.insert(op);
+  current_path.push_front(op);
+
+  for (Value operand : op->getOperands()) {
+    if (operand == reserve_value) {
+      Operation *res_op = reserve_value.getDefiningOp();
+      if (res_op) {
+        current_path.push_front(res_op);
+      }
+
+      int effective_length = 0;
+      for (Operation *op : current_path) {
+        // Skips the non-materialized ops when counting the cycle length.
+        if (!is_non_materialized(op)) {
+          ++effective_length;
+        }
+      }
+      collected_paths.push_back(
+          RecurrenceCycle{/* operations = */ SmallVector<Operation *>(
+                              current_path.begin(), current_path.end()),
+                          /* length = */ static_cast<int>(effective_length)});
+
+      if (res_op) {
+        current_path.pop_front();
+      }
+      continue;
+    }
+
+    if (Operation *def_op = operand.getDefiningOp()) {
+      traverseAlongPath(def_op, reserve_value, current_path, visited_in_path,
+                        collected_paths);
+    }
+  }
+
+  current_path.pop_front();
+  visited_in_path.erase(op);
+}
+
+} // namespace
+
+SmallVector<RecurrenceCycle, 4>
+mlir::neura::collectRecurrenceCycles(Region &region) {
+  SmallVector<RecurrenceCycle, 4> recurrence_cycles;
+
+  region.walk([&](neura::CtrlMovOp ctrl_mov_op) {
+    Value target = ctrl_mov_op.getTarget();
+    auto reserve_op = target.getDefiningOp<neura::ReserveOp>();
+    if (!reserve_op) {
+      return;
+    }
+
+    Value reserve_value = reserve_op.getResult();
+    Value ctrl_mov_from = ctrl_mov_op.getValue();
+
+    Operation *parent_op = ctrl_mov_from.getDefiningOp();
+    if (!parent_op) {
+      return;
+    }
+
+    std::deque<Operation *> current_path;
+    SmallVector<RecurrenceCycle, 4> collected_paths;
+    DenseSet<Operation *> visited_in_path;
+    llvm::errs() << "Collecting recurrence cycles from back edge: parent_op "
+                 << *parent_op << "->" << reserve_op << "\n";
+    traverseAlongPath(parent_op, reserve_value, current_path, visited_in_path,
+                      collected_paths);
+
+    for (auto &cycle : collected_paths) {
+      cycle.operations.push_back(ctrl_mov_op);
+      recurrence_cycles.push_back(std::move(cycle));
+    }
+  });
+
+  return recurrence_cycles;
+}
+
+int mlir::neura::calculateResMii(Region &region,
+                                 const Architecture &architecture) {
+  int num_ops = 0;
+
+  // Count all "compute" operations (non-terminators, non-block ops).
+  region.walk([&](Operation *op) {
+    // Skips non-materialized ops.
+    if (isa<func::FuncOp>(op) ||
+        isa<neura::CtrlMovOp, neura::DataMovOp, neura::ReserveOp>(op)) {
+      return;
+    }
+    // Skips operations inside fused_op regions
+    Operation *parent_op = op->getParentOp();
+    if (isa<neura::FusedOp>(parent_op)) {
+      return;
+    }
+    ++num_ops;
+  });
+
+  llvm::errs() << "[calculateResMii] Total operations: " << num_ops << "\n";
+
+  // Avoid divide-by-zero
+  int num_tiles = std::max(1, architecture.getNumTiles());
+
+  return llvm::divideCeil(num_ops, num_tiles);
+}
+
+std::vector<Operation *>
+mlir::neura::getTopologicallySortedOps(Region &region) {
+  std::vector<Operation *> sorted_ops;
+  llvm::DenseMap<Operation *, int> pending_deps;
+  std::deque<Operation *> ready_queue;
+
+  // Collects recurrence cycle ops.
+  auto recurrence_cycles = collectRecurrenceCycles(region);
+  llvm::DenseSet<Operation *> recurrence_ops;
+  for (const auto &cycle : recurrence_cycles) {
+    for (Operation *op : cycle.operations) {
+      recurrence_ops.insert(op);
+    }
+  }
+  // Counts unresolved dependencies for each op.
+  region.walk([&](Operation *op) {
+    // if (op == func_op) {
+    //   return;
+    // }
+    int dep_count = 0;
+    for (Value operand : op->getOperands()) {
+      if (operand.getDefiningOp()) {
+        ++dep_count;
+      }
+    }
+    pending_deps[op] = dep_count;
+    if (dep_count == 0) {
+      // TODO: Prioritize recurrence ops. But cause compiled II regression.
+      // https://github.com/coredac/dataflow/issues/59.
+      if (recurrence_ops.contains(op)) {
+        // ready_queue.push_front(op);
+        ready_queue.push_back(op);
+      } else {
+        ready_queue.push_back(op);
+      }
+    }
+  });
+
+  // BFS-style topological sort with recurrence priority.
+  while (!ready_queue.empty()) {
+    Operation *op = ready_queue.front();
+    ready_queue.pop_front();
+    sorted_ops.push_back(op);
+
+    for (Value result : op->getResults()) {
+      for (Operation *user : result.getUsers()) {
+        if (--pending_deps[user] == 0) {
+          // TODO: Prioritize recurrence ops. But cause compiled II regression.
+          // https://github.com/coredac/dataflow/issues/59.
+          if (recurrence_ops.contains(user)) {
+            // ready_queue.push_front(user);
+            ready_queue.push_back(user);
+          } else {
+            ready_queue.push_back(user);
+          }
+        }
+      }
+    }
+  }
+
+  return sorted_ops;
+}
+
+std::vector<std::vector<Operation *>>
+mlir::neura::getOpsInAlapLevels(const std::vector<Operation *> &sorted_ops,
+                                const std::set<Operation *> &critical_ops) {
+  llvm::DenseMap<Operation *, int> op_level;
+  int max_level = 0;
+
+  // Step 1: Computes raw ALAP level: longest path to any sink.
+  for (auto it = sorted_ops.rbegin(); it != sorted_ops.rend(); ++it) {
+    Operation *op = *it;
+
+    int level = 0;
+    for (Value result : op->getResults()) {
+      for (Operation *user : result.getUsers()) {
+        if (!op_level.count(user)) {
+          continue;
+        }
+
+        int user_level = op_level[user];
+
+        // Increments level only for materialized ops.
+        if (!is_non_materialized(user)) {
+          level = std::max(level, user_level + 1);
+        } else {
+          level = std::max(level, user_level);
+        }
+      }
+    }
+
+    op_level[op] = level;
+    max_level = std::max(max_level, level);
+  }
+
+  // Step 2: Reverses the level so the earliest op gets level 0.
+  for (Operation *op : sorted_ops) {
+    int raw_level = op_level[op];
+    int normalized_level = max_level - raw_level;
+    op_level[op] = normalized_level;
+  }
+
+  // Step 3: Overwrites critical ops with ASAP schedule: shortest path from
+  // source.
+  for (Operation *op : sorted_ops) {
+    if (!critical_ops.count(op)) {
+      continue;
+    }
+
+    int level = -1;
+    for (Value operand : op->getOperands()) {
+      Operation *def = operand.getDefiningOp();
+      if (!def || !op_level.count(def)) {
+        continue;
+      }
+
+      int def_level = op_level[def];
+
+      assert(def_level <= op_level[op] &&
+             "Critical op should not have a lower level than its operands");
+      // Increments level only for materialized ops.
+      if (!is_non_materialized(op)) {
+        level = std::max(level, def_level + 1);
+      } else {
+        level = std::max(level, def_level);
+      }
+    }
+
+    if (level != -1) {
+      // If there exists operand, moves the critical op earlier.
+      op_level[op] = level;
+    }
+  }
+
+  // Step 4: Assembles the ops into level buckets.
+  std::vector<std::vector<Operation *>> level_buckets(max_level + 1);
+
+  for (Operation *op : sorted_ops) {
+    level_buckets[op_level[op]].push_back(op);
+  }
+
+  return level_buckets;
+}
+
+std::vector<std::pair<Operation *, int>> mlir::neura::flatten_level_buckets(
+    const std::vector<std::vector<Operation *>> &level_buckets,
+    const std::set<Operation *> &critical_ops) {
+  std::vector<std::pair<Operation *, int>> result;
+
+  for (int level = 0; level < static_cast<int>(level_buckets.size()); ++level) {
+    // Collects ops with their current index to ensure stable sorting.
+    std::vector<std::pair<Operation *, int>> ops_with_index;
+    for (int i = 0; i < (int)level_buckets[level].size(); ++i) {
+      ops_with_index.push_back({level_buckets[level][i], i});
+    }
+
+    // Sorts with criticality as PRIMARY criterion within the same ALAP level.
+    // This addresses tancheng's feedback: critical ops should map before
+    // high-degree non-critical ops in the same level.
+    std::sort(ops_with_index.begin(), ops_with_index.end(),
+              [&critical_ops](const std::pair<Operation *, int> &a_pair,
+                              const std::pair<Operation *, int> &b_pair) {
+                Operation *a = a_pair.first;
+                Operation *b = b_pair.first;
+
+                bool a_is_critical = critical_ops.count(a) > 0;
+                bool b_is_critical = critical_ops.count(b) > 0;
+
+                // Priority 1: Critical ops come first (within same ALAP level).
+                if (a_is_critical != b_is_critical)
+                  return a_is_critical > b_is_critical;
+
+                // Priority 2: Degree (connectivity) - higher degree first.
+                int degree_a = a->getNumOperands();
+                int degree_b = b->getNumOperands();
+                for (Value res : a->getResults()) {
+                  degree_a += std::distance(res.getUsers().begin(),
+                                            res.getUsers().end());
+                }
+                for (Value res : b->getResults()) {
+                  degree_b += std::distance(res.getUsers().begin(),
+                                            res.getUsers().end());
+                }
+                if (degree_a != degree_b)
+                  return degree_a > degree_b;
+
+                // Priority 3: Original index (stability tie-breaker).
+                return a_pair.second < b_pair.second;
+              });
+
+    for (const auto &p : ops_with_index) {
+      result.emplace_back(p.first, level);
+    }
+  }
+
+  return result;
+}
+
+mlir::Operation *mlir::neura::getMaterializedBackwardUser(Operation *op) {
+  assert(isa<neura::CtrlMovOp>(op) && "Expected a ctrl_mov operation");
+  auto ctrl_mov = dyn_cast<neura::CtrlMovOp>(op);
+  Value target = ctrl_mov.getTarget();
+
+  assert(isa<neura::ReserveOp>(target.getDefiningOp()) &&
+         "Expected the user of ctrl_mov target to be a reserve operation");
+  auto reserve_op = dyn_cast<neura::ReserveOp>(target.getDefiningOp());
+
+  // Skip ctrl_mov users of reserve; return the first materialized user.
+  for (Operation *user : reserve_op.getResult().getUsers()) {
+    if (isMaterializedReserveUser(user)) {
+      return user;
+    }
+  }
+
+  // print info
+  llvm::errs()
+      << "No materialized backward user (i.e., phi) found for ctrl_mov: " << *op
+      << "\n";
+  llvm::errs() << "Target: " << *target.getDefiningOp() << "\n";
+  llvm::errs() << "\n";
+
+  assert(false &&
+         "No materialized backward user (i.e., phi) found for ctrl_mov");
+}
+
+llvm::SmallVector<mlir::Operation *>
+mlir::neura::getMaterializedUserOps(Operation *op) {
+  llvm::SmallVector<Operation *> result;
+  llvm::DenseSet<Operation *> visited;
+  visited.insert(op);
+  llvm::errs() << "Starting to collect materialized users for: " << *op << "\n";
+  llvm::SmallVector<Operation *> worklist(op->getUsers().begin(),
+                                          op->getUsers().end());
+
+  while (!worklist.empty()) {
+    Operation *curr = worklist.pop_back_val();
+    llvm::errs() << "Visiting operation: " << *curr << "\n";
+    if (!visited.insert(curr).second) {
+      llvm::errs() << "Already visited, so skip: " << *curr << "\n";
+      continue;
+    }
+
+    if (isa<neura::DataMovOp>(curr)) {
+      for (Operation *next : curr->getUsers()) {
+        if (visited.insert(next).second) {
+          // Only adds the next operation if it hasn't been visited yet.
+          worklist.push_back(next);
+        }
+      }
+      continue;
+    }
+
+    // Specially handles the ctrl_mov, i.e., the second operand of ctrl_mov is
+    // treated as a target/destination/user in terms of dataflow.
+    if (auto ctrl_mov = dyn_cast<neura::CtrlMovOp>(curr)) {
+      Value target = ctrl_mov.getTarget();
+      for (Operation *user : target.getUsers()) {
+        if (visited.insert(user).second) {
+          worklist.push_back(user);
+        }
+      }
+      continue;
+    }
+
+    // Materialized op
+    result.push_back(curr);
+  }
+
+  for (Operation *res : result) {
+    llvm::errs() << "Materialized user: " << *res << "\n";
+  }
+  return result;
+}
+
+bool mlir::neura::tryRouteForwardMove(Operation *mov_op, MappingLoc src_loc,
+                                      MappingLoc dst_loc,
+                                      const MappingState &state,
+                                      std::vector<MappingLoc> &path_out) {
+  return tryRouteDataMove(mov_op, src_loc, dst_loc, false, state, path_out);
+}
+
+bool mlir::neura::tryRouteBackwardMove(Operation *mov_op, MappingLoc src_loc,
+                                       MappingLoc dst_loc,
+                                       const MappingState &state,
+                                       std::vector<MappingLoc> &path_out) {
+  llvm::errs() << "[tryRouteBackwardMove] src_loc: "
+               << src_loc.resource->getType() << "#"
+               << src_loc.resource->getId() << " @t=" << src_loc.time_step
+               << ", dst_loc: " << dst_loc.resource->getType() << "#"
+               << dst_loc.resource->getId() << " @t=" << dst_loc.time_step
+               << "\n";
+  return tryRouteDataMove(mov_op, src_loc, dst_loc, true, state, path_out);
+}
+
+Register *mlir::neura::getAvailableRegister(const MappingState &state,
+                                            Tile *tile, int start_time,
+                                            int exclusive_end_time) {
+  for (Register *reg : tile->getRegisters()) {
+    // FIXME: We may need constrain the register availability to the conflicting
+    // input channel (either the input channel or a register file on the same
+    // input direction could be active at one time).
+    if (state.isAvailableAcrossTimeInRange(reg, start_time,
+                                           exclusive_end_time)) {
+      return reg;
+    }
+  }
+  return nullptr;
+}
+
+bool mlir::neura::tryRouteDataMove(Operation *mov_op, MappingLoc src_loc,
+                                   MappingLoc dst_loc, bool is_backward_move,
+                                   const MappingState &state,
+                                   std::vector<MappingLoc> &path_out) {
+  assert(path_out.empty() && "Output path should be empty");
+
+  // Gets the source tile and destination tile.
+  Tile *src_tile = dyn_cast<Tile>(src_loc.resource);
+  Tile *dst_tile = dyn_cast<Tile>(dst_loc.resource);
+
+  assert(src_tile && dst_tile &&
+         "Source and destination locations must be tiles");
+
+  // Calculates the deadline time step (adds II for backward moves).
+  int exclusive_deadline_step = dst_loc.time_step;
+  if (is_backward_move) {
+    exclusive_deadline_step += state.getII();
+  }
+
+  llvm::outs() << "[tryRouteDataMove] Routing from Tile#" << src_tile->getId()
+               << " @t=" << src_loc.time_step << " to Tile#"
+               << dst_tile->getId() << " @t=" << exclusive_deadline_step
+               << "\n";
+
+  // Special case: source tile and destination tile are the same.
+  if (src_tile == dst_tile) {
+    // Uses register as routing resource within the same tile.
+    // Finds an available register to store the data.
+    Register *available_reg = getAvailableRegister(
+        state, src_tile, src_loc.time_step, exclusive_deadline_step);
+    if (!available_reg) {
+      llvm::outs()
+          << "[tryRouteDataMove] Cannot find available register on Tile#"
+          << src_tile->getId() << " for time range: t=" << src_loc.time_step
+          << " to t=" << exclusive_deadline_step << "\n";
+      return false;
+    }
+
+    // Builds path: uses register to store data for the specified time period.
+    for (int t = src_loc.time_step; t < exclusive_deadline_step; ++t) {
+      path_out.push_back({available_reg, t});
+    }
+
+    llvm::outs() << "[tryRouteDataMove] Successfully routed on same tile using "
+                    "Register #"
+                 << available_reg->getId() << "\n";
+    return true;
+  }
+
+  // Search state: records current tile, time step, and path to reach this
+  // state.
+  struct SearchState {
+    Tile *current_tile; // Current tile location.
+    int current_time;   // Current time step.
+    std::vector<MappingLoc>
+        path; // Routing resource path to reach current state.
+  };
+
+  // BFS search.
+  std::queue<SearchState> search_queue;
+  std::set<std::pair<Tile *, int>>
+      visited; // Records visited (tile, time) combinations.
+
+  // Initial state: starts from source tile.
+  search_queue.push({src_tile, src_loc.time_step, {}});
+  visited.insert({src_tile, src_loc.time_step});
+
+  while (!search_queue.empty()) {
+    SearchState current_state = search_queue.front();
+    search_queue.pop();
+
+    // Checks if destination tile is reached with appropriate timing.
+    if (current_state.current_tile == dst_tile) {
+      // The link/register between producer tile and consumer tile is belonging
+      // to the producer tile with same time step.
+      if (current_state.current_time <= exclusive_deadline_step) {
+        if (current_state.current_time == exclusive_deadline_step) {
+          // Arrives exactly at deadline, no additional register needed.
+          path_out = current_state.path;
+          return true;
+        } else {
+          // Arrives early, needs register on destination tile to wait.
+          Register *wait_reg =
+              getAvailableRegister(state, dst_tile, current_state.current_time,
+                                   exclusive_deadline_step);
+          if (!wait_reg) {
+            llvm::outs() << "[tryRouteDataMove] Cannot find available waiting"
+                            "register on destination Tile#"
+                         << dst_tile->getId() << "\n";
+            continue; // Tries other paths.
+          }
+
+          // Builds complete path.
+          path_out = current_state.path;
+          for (int t = current_state.current_time; t < exclusive_deadline_step;
+               ++t) {
+            path_out.push_back({wait_reg, t});
+          }
+          return true;
+        }
+      } else {
+        // Arrives too late, skips this path.
+        continue;
+      }
+    }
+
+    // Skips if current time already exceeds deadline.
+    if (current_state.current_time >= exclusive_deadline_step) {
+      continue;
+    }
+
+    // In exclusive mode, skips expansion from a waypoint tile that is occupied
+    // by a multi-cycle op.  The source tile is always allowed because the data
+    // originates there.
+    if (current_state.current_tile != src_tile &&
+        !state.isTileAvailableForRouting(current_state.current_tile,
+                                         current_state.current_time)) {
+      continue;
+    }
+
+    // Option 1: Moves to adjacent tile through link.
+    for (Link *out_link : current_state.current_tile->getOutLinks()) {
+      MappingLoc link_loc = {out_link, current_state.current_time};
+
+      // Checks if link is available at current time step.
+      if (!state.isAvailableAcrossTime(link_loc)) {
+        continue;
+      }
+
+      Tile *next_tile = out_link->getDstTile();
+      int next_time = current_state.current_time + 1;
+
+      // Checks if this (tile, time) combination has been visited.
+      if (visited.insert({next_tile, next_time}).second) {
+        std::vector<MappingLoc> new_path = current_state.path;
+        new_path.push_back(link_loc);
+
+        search_queue.push({next_tile, next_time, new_path});
+      }
+    }
+
+    // Option 2: Uses register on current tile to wait one time step.
+    Register *wait_register = getAvailableRegister(
+        state, current_state.current_tile, current_state.current_time,
+        current_state.current_time + 1);
+    if (wait_register) {
+      int next_time = current_state.current_time + 1;
+      // Checks if this(tile, time) combination has been visited.
+      // Though theoretically we can revisit a tile at different time steps
+      // to explore alternative routing paths, we disallow this during the
+      // routing search to prevent exponential search complexity and ensure
+      // algorithm termination within reasonable time bounds.
+      if (visited.insert({current_state.current_tile, next_time}).second) {
+        std::vector<MappingLoc> new_path = current_state.path;
+        new_path.push_back({wait_register, current_state.current_time});
+
+        search_queue.push({current_state.current_tile, next_time, new_path});
+      }
+    }
+  }
+
+  // Search failed.
+  llvm::outs() << "[tryRouteDataMove] Cannot find routing path from Tile#"
+               << src_tile->getId() << " @t=" << src_loc.time_step
+               << " to Tile#" << dst_tile->getId()
+               << " @t=" << exclusive_deadline_step << "\n";
+  return false;
+}
+
+Operation *mlir::neura::getMaterializedProducer(Value operand) {
+  Operation *producer = operand.getDefiningOp();
+
+  // ReserveOp is not wrapped by DataMovOp (see InsertDataMovPass).
+  // Return it directly as it represents the loop-carried dependency
+  // placeholder.
+  if (isa<neura::ReserveOp>(producer)) {
+    return producer;
+  }
+
+  // For operations wrapped by DataMovOp, find the actual producer.
+  assert(
+      isa<neura::DataMovOp>(producer) &&
+      "Expected a DataMovOp as operand producer for non-ReserveOp operations");
+  auto mov_op = dyn_cast<neura::DataMovOp>(producer);
+  auto materialized_producer = mov_op.getOperand().getDefiningOp();
+  return materialized_producer;
+}
+
+int mlir::neura::getPhysicalHops(const std::vector<Operation *> &producers,
+                                 Tile *tile,
+                                 const MappingState &mapping_state) {
+
+  // Counts the number of physical hops from the producers to the tile.
+  int hops = 0;
+
+  for (Operation *producer : producers) {
+    // Get the last location of the producer.
+    auto producer_locs = mapping_state.getAllLocsOfOp(producer);
+    assert(!producer_locs.empty() && "No locations found for producer");
+
+    MappingLoc producer_loc = producer_locs.back();
+    Tile *producer_tile = dyn_cast<Tile>(producer_loc.resource);
+    assert(producer_tile && "Producer location must be a Tile");
+    hops += std::abs(producer_tile->getX() - tile->getX()) +
+            std::abs(producer_tile->getY() - tile->getY());
+  }
+  return hops;
+}
+
+// Route each SSA result from its own commit cycle, rather than delaying all
+// results to the end of the template reservation.
+static MappingLoc resultLocation(Value value, const MappingState &state) {
+  Operation *producer = value.getDefiningOp();
+  const auto &locs = state.getAllLocsOfOp(producer);
+  assert(!locs.empty() && "Result producer is not mapped");
+  if (auto offsets = producer->getAttrOfType<DenseI32ArrayAttr>("result_output_cycles")) {
+    unsigned index = cast<OpResult>(value).getResultNumber();
+    assert(index < offsets.size() && "Missing result output cycle");
+    return {locs.front().resource, locs.front().time_step + offsets[index]};
+  }
+  return locs.back();
+}
+
+bool mlir::neura::canReachLocInTime(const std::vector<Operation *> &producers,
+                                    const MappingLoc &target_loc,
+                                    int deadline_step,
+                                    const MappingState &mapping_state) {
+
+  for (Operation *producer : producers) {
+    // Get the last location of the producer.
+    auto producer_locs = mapping_state.getAllLocsOfOp(producer);
+    assert(!producer_locs.empty() && "No locations found for producer");
+
+    MappingLoc producer_loc = producer_locs.back();
+    if (!canReachLocInTime(producer_loc, target_loc, deadline_step,
+                           mapping_state)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool mlir::neura::canReachLocInTime(const MappingLoc &src_loc,
+                                    const MappingLoc &dst_loc,
+                                    int deadline_step,
+                                    const MappingState &mapping_state) {
+  // Checks if the destination is reachable from the source within the given
+  // time window.
+  if (src_loc.resource == dst_loc.resource &&
+      src_loc.time_step < deadline_step && dst_loc.time_step <= deadline_step) {
+    return true;
+  }
+
+  // Checks if the destination is reachable from the source tile within given
+  // steps. This uses BFS similar to tryRouteDataMove, considering both link
+  // traversal and register-based waiting.
+  assert(isa<Tile>(src_loc.resource));
+  assert(isa<Tile>(dst_loc.resource));
+
+  Tile *dst_tile = dyn_cast<Tile>(dst_loc.resource);
+
+  std::queue<std::pair<Tile *, int>> queue;
+  // Tracks visited (tile, time) states to allow revisiting the same tile at
+  // different time steps (needed to faithfully model waiting in registers).
+  std::set<std::pair<Tile *, int>> visited;
+
+  queue.push({dyn_cast<Tile>(src_loc.resource), src_loc.time_step});
+  visited.insert({dyn_cast<Tile>(src_loc.resource), src_loc.time_step});
+
+  while (!queue.empty()) {
+    auto [current_tile, current_step] = queue.front();
+    queue.pop();
+
+    // If we reach the destination tile within deadline
+    if (current_tile == dst_tile && current_step <= deadline_step) {
+      return true;
+    }
+
+    if (current_step >= deadline_step) {
+      continue;
+    }
+
+    int next_step = current_step + 1;
+
+    // Option 1: Move to adjacent tile through link.
+    for (Link *out_link : current_tile->getOutLinks()) {
+      MappingLoc link_loc = {out_link, current_step};
+
+      // Checks if link is available at current time step.
+      if (!mapping_state.isAvailableAcrossTime(link_loc)) {
+        continue;
+      }
+
+      Tile *next_tile = out_link->getDstTile();
+      if (visited.insert({next_tile, next_step}).second) {
+        queue.push({next_tile, next_step});
+      }
+    }
+
+    // Option 2: Wait on current tile using register (if available).
+    Register *wait_register = getAvailableRegister(
+        mapping_state, current_tile, current_step, current_step + 1);
+    if (wait_register) {
+      if (visited.insert({current_tile, next_step}).second) {
+        queue.push({current_tile, next_step});
+      }
+    }
+  }
+
+  return false;
+}
+
+bool mlir::neura::isMaterializedReserveUser(Operation *user) {
+  if (isa<neura::InvariantOp>(user)) {
+    return true;
+  }
+  if (isa<neura::CarryOp>(user)) {
+    return true;
+  }
+  if (isa<neura::FusedOp>(user)) {
+    return true;
+  }
+  if (isa<neura::PhiStartOp>(user)) {
+    return true;
+  }
+  return false;
+}
+
+void mlir::neura::updateAward(std::map<MappingLoc, int> &locs_with_award,
+                              MappingLoc loc, int award) {
+  // Updates the award of the top element in the priority queue.
+  if (locs_with_award.find(loc) != locs_with_award.end()) {
+    locs_with_award[loc] += award;
+  } else {
+    locs_with_award[loc] = award;
+  }
+}
+
+std::vector<MappingLoc>
+mlir::neura::calculateAward(Operation *op, std::set<Operation *> &critical_ops,
+                            int target_level, const Architecture &architecture,
+                            const MappingState &mapping_state) {
+  // Early exit if the operation is not supported by all the tiles.
+  bool op_can_be_supported = false;
+  for (Tile *tile : architecture.getAllTiles()) {
+    if (tile->canSupportOperation(getOperationKindFromMlirOp(op))) {
+      op_can_be_supported = true;
+    }
+  }
+  if (!op_can_be_supported) {
+    llvm::errs() << "[calculateAward] Operation: " << *op
+                 << " is not supported by any tile.\n";
+    return {};
+  }
+
+  // A heap of locations with their associated award. Note that we use a
+  // max-heap to prioritize locations with higher awards.
+  std::map<MappingLoc, int> locs_with_award;
+
+  // Assembles all the producers.
+  std::vector<Operation *> producers;
+  for (Value operand : op->getOperands()) {
+    if (isa<neura::ReserveOp>(operand.getDefiningOp())) {
+      // Skips Reserve ops (backward ctrl move) when calculating award.
+      continue;
+    }
+    Operation *producer = getMaterializedProducer(operand);
+    assert(producer && "Expected a materialized producer");
+    producers.push_back(producer);
+  }
+
+  // Assembles all the backward users if exist.
+  std::vector<Operation *> backward_users;
+  for (Operation *user : getCtrlMovUsers(op)) {
+    auto ctrl_mov = dyn_cast<neura::CtrlMovOp>(user);
+    assert(ctrl_mov && "Expected user to be a CtrlMovOp");
+    mlir::Operation *materialized_backward_op =
+        getMaterializedBackwardUser(ctrl_mov);
+    assert(isMaterializedReserveUser(materialized_backward_op) &&
+           "Expected materialized operation of ctrl_mov to be a "
+           "PhiOp/InvariantOp/CarryOp.");
+    backward_users.push_back(materialized_backward_op);
+  }
+
+  llvm::errs() << "[calculateAward] Operation: " << *op
+               << "; Producers: " << producers.size() << "\n";
+
+  for (Tile *tile : architecture.getAllTiles()) {
+    if (!tile->canSupportOperation(getOperationKindFromMlirOp(op))) {
+      llvm::errs() << "[calculateAward] Tile<" << tile->getX() << ", "
+                   << tile->getY() << "> does not support operation: " << *op
+                   << "\n";
+      continue; // Skip tiles that cannot support the operation.
+    }
+    int earliest_start_time_step = target_level;
+    for (Value operand : op->getOperands()) {
+      auto move = dyn_cast<neura::DataMovOp>(operand.getDefiningOp());
+      if (!move) continue;
+      MappingLoc producer_loc = resultLocation(move.getOperand(), mapping_state);
+      earliest_start_time_step =
+          std::max(earliest_start_time_step, producer_loc.time_step + 1);
+    }
+    int latest_end_time_step = earliest_start_time_step + mapping_state.getII();
+    std::vector<MappingLoc> backward_users_locs;
+    for (Operation *user : backward_users) {
+      std::vector<MappingLoc> user_locs = mapping_state.getAllLocsOfOp(user);
+      assert(!user_locs.empty() && "No locations found for backward user");
+
+      MappingLoc backward_user_loc = user_locs.back();
+      latest_end_time_step =
+          std::min(latest_end_time_step,
+                   backward_user_loc.time_step + mapping_state.getII());
+      backward_users_locs.push_back(backward_user_loc);
+    }
+
+    // === Tile-based award (independent of time) ===
+    int tile_award = 0;
+
+    // Computes proximity bonus to producers. Closer tiles get higher scores.
+    int hops_to_producers = getPhysicalHops(producers, tile, mapping_state);
+    // Calculates the maximum possible distance.
+    int kMaxDist =
+        (architecture.getPerCgraRows() + architecture.getPerCgraColumns() - 2);
+    int max_hops = static_cast<int>(producers.size()) * kMaxDist;
+    int proximity_bonus =
+        std::max(0, max_hops - hops_to_producers) * kAwardProximityScale;
+    tile_award += proximity_bonus;
+
+    // Computes proximity bonus to backward users. Closer is better for
+    // recurrence routing.
+    for (auto &backward_user_loc : backward_users_locs) {
+      Tile *backward_tile = dyn_cast<Tile>(backward_user_loc.resource);
+      if (backward_tile) {
+        int backward_hops = std::abs(backward_tile->getX() - tile->getX()) +
+                            std::abs(backward_tile->getY() - tile->getY());
+        tile_award += std::max(0, (kMaxDist - backward_hops) *
+                                      kAwardBackwardProximityScale);
+      }
+    }
+
+    // Grants critical ops higher base award and routing flexibility bonus.
+    if (critical_ops.count(op)) {
+      // Keep the original critical bonuses but allow tuning via division.
+      tile_award += (mapping_state.getII() +
+                     static_cast<int>(tile->getDstTiles().size())) /
+                    std::max(1, kAwardCriticalBonusDiv);
+    }
+
+    // Apply base multiplier to amplify or dampen tile-based award.
+    tile_award *= kAwardBaseMultiplier;
+
+    // === Time-based award ===
+    int op_latency = getOpLatency(op);
+    bool has_template_info = !mapping_state.getHardwareTemplateInfo().empty();
+    for (int t = earliest_start_time_step; t < latest_end_time_step; t += 1) {
+      MappingLoc tile_loc_candidate = {tile, t};
+
+      // For multi-cycle ops, check availability for ALL consecutive time steps.
+      bool all_steps_available = true;
+      if (has_template_info) {
+        all_steps_available = mapping_state.findAvailableTemplate(tile, t, op_latency, op).has_value();
+      } else if (op_latency > 1) {
+        for (int dt = 0; dt < op_latency; ++dt) {
+          MappingLoc check_loc = {tile, t + dt};
+          int status;
+          if (dt == 0)
+            status = START_PIPE_OCCUPY;
+          else if (dt == op_latency - 1)
+            status = END_PIPE_OCCUPY;
+          else
+            status = IN_PIPE_OCCUPY;
+          // Use template-aware check if hardware template info is available.
+          bool available = mapping_state.isAvailableForOccupyStatus(check_loc, status);
+          if (!available) {
+            all_steps_available = false;
+            break;
+          }
+        }
+      } else {
+        // Single-cycle: use existing check.
+        all_steps_available =
+            mapping_state.isAvailableAcrossTime(tile_loc_candidate);
+      }
+
+      // Considers the tile at time `t` for mapping if available.
+      if (all_steps_available) {
+        bool meet_producer_constraint = true;
+        for (Value operand : op->getOperands()) {
+          auto move = dyn_cast<neura::DataMovOp>(operand.getDefiningOp());
+          if (!move) continue;
+          if (!canReachLocInTime(resultLocation(move.getOperand(), mapping_state),
+                                 tile_loc_candidate, t, mapping_state)) {
+            meet_producer_constraint = false;
+            break;
+          }
+        }
+        bool meet_backward_user_constraint = true;
+        for (auto &backward_user_loc : backward_users_locs) {
+          // Checks if the location can reach all backward users.
+          if (!canReachLocInTime(tile_loc_candidate, backward_user_loc,
+                                 backward_user_loc.time_step +
+                                     mapping_state.getII(),
+                                 mapping_state)) {
+            meet_backward_user_constraint = false;
+            break;
+          }
+        }
+        // Grants reward if all constraints are satisfied.
+        if (meet_producer_constraint && meet_backward_user_constraint) {
+          // Earlier time steps get higher scores.
+          int time_bonus = latest_end_time_step - t;
+
+          // === Balanced Link congestion penalty ===
+          // A conservative penalty to guide the mapper away from hotspots
+          // without being too restrictive for small IIs.
+          int total_in = tile->getInLinks().size();
+          int total_out = tile->getOutLinks().size();
+          int occupied_in = 0;
+          int occupied_out = 0;
+
+          for (auto *link : tile->getInLinks()) {
+            if (!mapping_state.isAvailableAcrossTime({link, t})) {
+              occupied_in++;
+            }
+          }
+          for (auto *link : tile->getOutLinks()) {
+            if (!mapping_state.isAvailableAcrossTime({link, t})) {
+              occupied_out++;
+            }
+          }
+
+          float in_ratio = (total_in > 0) ? (float)occupied_in / total_in : 0;
+          float out_ratio =
+              (total_out > 0) ? (float)occupied_out / total_out : 0;
+
+          // Adaptive penalty strategy:
+          // - Use very strong penalty (60) only for high fan-in ops (>= 3
+          // producers)
+          // - Use weak penalty (15) for low fan-in ops
+          // This optimizes fuse-pattern (II=11 target) without breaking
+          // iter-merge
+          int base_penalty_coeff = (producers.size() >= 3)
+                                       ? kStrongCongestionPenalty
+                                       : kWeakCongestionPenalty;
+
+          int congestion_penalty =
+              static_cast<int>(in_ratio * in_ratio * base_penalty_coeff) +
+              static_cast<int>(out_ratio * out_ratio * base_penalty_coeff);
+
+          int total_award = tile_award + time_bonus - congestion_penalty;
+          updateAward(locs_with_award, tile_loc_candidate, total_award);
+        }
+      }
+    }
+  }
+
+  // Copies map entries into a vector of pairs for sorting.
+  std::vector<std::pair<MappingLoc, int>> locs_award_vec(
+      locs_with_award.begin(), locs_with_award.end());
+
+  // Sorts by award (descending). Use stable sort/tie-breaker logic
+  // to minimize noise in mapping results.
+  std::sort(locs_award_vec.begin(), locs_award_vec.end(),
+            [](const std::pair<MappingLoc, int> &a,
+               const std::pair<MappingLoc, int> &b) {
+              if (a.second != b.second)
+                return a.second > b.second;
+              // Tie-breaker: earlier time step first.
+              return a.first.time_step < b.first.time_step;
+            });
+  // TODO: Needs to handle tie case and prioritize lower resource utilization,
+  // however, compiled II becomes worse after adding this tie-breaker:
+  // https://github.com/coredac/dataflow/issues/59.
+  // std::sort(locs_award_vec.begin(), locs_award_vec.end(),
+  //           [&](const std::pair<MappingLoc, int> &a, const
+  //           std::pair<MappingLoc, int> &b) {
+  //               if (a.second != b.second) {
+  //                 return a.second > b.second;
+  //               }
+  //               // Tie-breaker: prioritizes lower resource utilization and
+  //               // earlier time step.
+  //               if (a.first.time_step != b.first.time_step) {
+  //                 return a.first.time_step > b.first.time_step;
+  //               }
+  //               const bool is_resource_a_lower_utilized =
+  //                   mapping_state.countOpsAtResource(a.first.resource) >
+  //                   mapping_state.countOpsAtResource(b.first.resource);
+  //               return is_resource_a_lower_utilized;
+  //             });
+
+  // Extracts just the MappingLocs, already sorted by award.
+  std::vector<MappingLoc> sorted_locs;
+  sorted_locs.reserve(locs_award_vec.size());
+  for (const auto &pair : locs_award_vec)
+    sorted_locs.push_back(pair.first);
+
+  return sorted_locs;
+}
+
+llvm::SmallVector<Operation *> mlir::neura::getCtrlMovUsers(Operation *op) {
+  llvm::SmallVector<Operation *> results;
+  for (Operation *user : op->getUsers()) {
+    if (isa<neura::CtrlMovOp>(user)) {
+      results.push_back(user);
+    }
+  }
+  return results;
+}
+
+bool mlir::neura::placeAndRoute(Operation *op, const MappingLoc &target_loc,
+                                MappingState &mapping_state) {
+  // Get the latency of the operation to determine if it's multi-cycle
+  int latency = getOpLatency(op);
+  bool is_multi_cycle = latency > 1;
+
+  bool bind_success = false;
+  if (is_multi_cycle) {
+    // For multi-cycle ops, bind across multiple time steps with pipeline status
+    bind_success = mapping_state.bindMultiCycleOp(
+        target_loc.resource, target_loc.time_step, latency, op);
+    if (bind_success) {
+      llvm::errs() << "[DEBUG] Bound multi-cycle op (latency=" << latency
+                   << ") " << *op << " onto loc: "
+                   << target_loc.resource->getType() << "#"
+                   << target_loc.resource->getId()
+                   << " @t=" << target_loc.time_step << " to t="
+                   << (target_loc.time_step + latency - 1) << "\n";
+    }
+  } else {
+    // For single-cycle ops, use default SINGLE_OCCUPY binding
+    bind_success = mapping_state.bindOp(target_loc, op);
+    if (bind_success) {
+      llvm::errs() << "[DEBUG] Schedule op " << *op
+                   << " onto loc: " << target_loc.resource->getType() << "#"
+                   << target_loc.resource->getId()
+                   << " @t=" << target_loc.time_step << "\n";
+    }
+  }
+
+  if (bind_success) {
+    std::vector<Operation *> routed_operands;
+    std::vector<Operation *> routed_ctrl_movs;
+    // Tries to route the data move operations.
+    for (Value operand : op->getOperands()) {
+      llvm::errs() << "Processing operand: " << operand << "\n";
+      if (isa<neura::ReserveOp>(operand.getDefiningOp())) {
+        // Skips Reserve ops (backward ctrl move) when routing.
+        continue;
+      }
+      Operation *data_move = operand.getDefiningOp();
+
+      // ReserveOp is not wrapped by DataMovOp (see InsertDataMovPass).
+      // Skip routing for ReserveOp as it represents loop-carried dependency.
+      if (isa<neura::ReserveOp>(data_move)) {
+        llvm::errs() << "Skipping unwrapped operand: " << *data_move << "\n";
+        continue;
+      }
+
+      assert(isa<neura::DataMovOp>(data_move) &&
+             "Expected a DataMovOp as operand for non-ReserveOp operations");
+
+      Operation *producer = getMaterializedProducer(operand);
+      MappingLoc src_loc = resultLocation(cast<neura::DataMovOp>(data_move).getOperand(), mapping_state);
+
+      std::vector<MappingLoc> route_path;
+      if (tryRouteForwardMove(data_move, src_loc, target_loc, mapping_state,
+                              route_path)) {
+        // Reserves the route for the data move operation.
+        mapping_state.reserveRoute(data_move, route_path);
+        routed_operands.push_back(data_move);
+        llvm::errs() << "[DEBUG] Successfully routed data move: " << *data_move
+                     << " from " << src_loc.resource->getType() << "#"
+                     << src_loc.resource->getId() << " @t=" << src_loc.time_step
+                     << " to " << target_loc.resource->getType() << "#"
+                     << target_loc.resource->getId()
+                     << " @t=" << target_loc.time_step << "\n";
+        continue;
+      }
+      llvm::errs() << "[DEBUG] Failed to route data move: " << *data_move
+                   << " from " << src_loc.resource->getType() << "#"
+                   << src_loc.resource->getId() << " @t=" << src_loc.time_step
+                   << " to " << target_loc.resource->getType() << "#"
+                   << target_loc.resource->getId()
+                   << " @t=" << target_loc.time_step << "; so unschedule op\n";
+      mapping_state.unbindOp(op);
+      for (Operation *routed_op : routed_operands) {
+        llvm::errs() << "[DEBUG] Releasing route for routed operand: "
+                     << *routed_op << "\n";
+        mapping_state.releaseRoute(routed_op);
+      }
+      return false;
+    }
+    // Checks whether the operation's user is a ctrl_mov.
+    for (Operation *user : getCtrlMovUsers(op)) {
+      auto ctrl_mov = dyn_cast<neura::CtrlMovOp>(user);
+      llvm::errs() << "[DEBUG] Found ctrl_mov user: " << *ctrl_mov << "\n";
+      assert(ctrl_mov && "Expected user to be a CtrlMovOp");
+      mlir::Operation *materialized_backward_op =
+          getMaterializedBackwardUser(ctrl_mov);
+      assert(isMaterializedReserveUser(materialized_backward_op) &&
+             "Expected materialized operation of ctrl_mov to be a "
+             "PhiOp/InvariantOp/CarryOp");
+      // Gets the last location of the materialized operation.
+      MappingLoc backward_loc =
+          mapping_state.getAllLocsOfOp(materialized_backward_op).back();
+      // Routes the ctrl_mov to the phi location.
+      std::vector<MappingLoc> route_path;
+      MappingLoc output_loc = resultLocation(ctrl_mov.getValue(), mapping_state);
+      if (tryRouteBackwardMove(ctrl_mov, output_loc, backward_loc,
+                               mapping_state, route_path)) {
+        mapping_state.reserveRoute(ctrl_mov, route_path);
+        routed_ctrl_movs.push_back(ctrl_mov);
+        llvm::errs() << "[DEBUG] Successfully routed ctrl_mov: " << *ctrl_mov
+                     << " to " << backward_loc.resource->getType() << "#"
+                     << backward_loc.resource->getId()
+                     << " @t=" << backward_loc.time_step << "\n";
+        continue;
+      }
+      llvm::errs() << "[DEBUG] Failed to route ctrl_mov: " << *ctrl_mov
+                   << " from " << target_loc.resource->getType() << "#"
+                   << target_loc.resource->getId()
+                   << " @t=" << target_loc.time_step << " to "
+                   << backward_loc.resource->getType() << "#"
+                   << backward_loc.resource->getId()
+                   << " @t=" << backward_loc.time_step
+                   << "; so unschedule op\n";
+      mapping_state.unbindOp(op);
+      for (Operation *routed_ctrl_mov : routed_ctrl_movs) {
+        llvm::errs() << "[DEBUG] Releasing route for routed ctrl_mov: "
+                     << *routed_ctrl_mov << "\n";
+        mapping_state.releaseRoute(routed_ctrl_mov);
+      }
+
+      for (Operation *routed_op : routed_operands) {
+        llvm::errs() << "[DEBUG] Releasing route for routed operand: "
+                     << *routed_op << "\n";
+        mapping_state.releaseRoute(routed_op);
+      }
+      return false;
+    }
+    return true;
+  }
+  return false;
+}
+
+// Returns the execution latency of an operation from its latency attribute, defaulting to 1.
+int mlir::neura::getOpLatency(Operation *op) {
+  // Defaults to single-cycle if no latency attribute is present.
+  if (auto latency_attr = op->getAttrOfType<IntegerAttr>("latency"))
+    return latency_attr.getInt();
+  return 1;
+}
+
+// Returns true if the operation has a latency greater than 1.
+bool mlir::neura::isMultiCycleOp(Operation *op) {
+  return getOpLatency(op) > 1;
+}
+
+// Returns the canonical op name used for hardware template lookup.
+std::string mlir::neura::getOpNameForTemplateLookup(Operation *op) {
+  if (auto fused_op = dyn_cast<neura::FusedOp>(op)) {
+    return fused_op.getPatternName().str();
+  }
+  return op->getName().getStringRef().str();
+}
+
+// Parses hardware_config.json and populates hw_template_info with template-to-op mappings.
+bool mlir::neura::parseHardwareConfigJson(
+    const std::string &file_path, HardwareTemplateInfo &hw_template_info) {
+  llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> buffer_or_err =
+      llvm::MemoryBuffer::getFile(file_path);
+  if (!buffer_or_err) {
+    llvm::errs() << "[parseHardwareConfigJson] Failed to open: " << file_path
+                 << "\n";
+    return false;
+  }
+
+  llvm::StringRef content = (*buffer_or_err)->getBuffer();
+
+  // Simple JSON parser for the hardware_config.json structure.
+  // We parse "hardware_templates" array and extract template_id,
+  // supported_single_ops, and supported_composite_ops for each template.
+  //
+  // Format:
+  //   "hardware_templates": [
+  //     {
+  //       "template_id": 0,
+  //       "supported_single_ops": ["neura.add", "neura.mul"],
+  //       "supported_composite_ops": [
+  //         {"pattern_id": 1, "name": "mul->add"}
+  //       ],
+  //       ...
+  //     }
+  //   ]
+
+  // Find "hardware_templates" array
+  size_t templates_pos = content.find("\"hardware_templates\"");
+  if (templates_pos == llvm::StringRef::npos) {
+    llvm::errs() << "[parseHardwareConfigJson] No 'hardware_templates' found\n";
+    return false;
+  }
+
+  // Helper: find next occurrence of a character, skipping strings
+  auto findChar = [&](size_t start, char target) -> size_t {
+    bool in_string = false;
+    for (size_t i = start; i < content.size(); ++i) {
+      if (content[i] == '"' && (i == 0 || content[i - 1] != '\\'))
+        in_string = !in_string;
+      if (!in_string && content[i] == target)
+        return i;
+    }
+    return llvm::StringRef::npos;
+  };
+
+  // Helper: find matching bracket
+  auto findMatchingBracket = [&](size_t open_pos, char open_ch,
+                                 char close_ch) -> size_t {
+    int depth = 0;
+    bool in_string = false;
+    for (size_t i = open_pos; i < content.size(); ++i) {
+      if (content[i] == '"' && (i == 0 || content[i - 1] != '\\'))
+        in_string = !in_string;
+      if (!in_string) {
+        if (content[i] == open_ch)
+          depth++;
+        if (content[i] == close_ch) {
+          depth--;
+          if (depth == 0)
+            return i;
+        }
+      }
+    }
+    return llvm::StringRef::npos;
+  };
+
+  // Helper: extract JSON string value after a key
+  auto extractStringValue = [&](llvm::StringRef text,
+                                size_t key_pos) -> std::string {
+    size_t colon = text.find(':', key_pos);
+    if (colon == llvm::StringRef::npos)
+      return "";
+    size_t quote_start = text.find('"', colon + 1);
+    if (quote_start == llvm::StringRef::npos)
+      return "";
+    size_t quote_end = text.find('"', quote_start + 1);
+    if (quote_end == llvm::StringRef::npos)
+      return "";
+    return text.substr(quote_start + 1, quote_end - quote_start - 1).str();
+  };
+
+  // Helper: extract integer value after a key
+  auto extractIntValue = [&](llvm::StringRef text, size_t key_pos) -> int {
+    size_t colon = text.find(':', key_pos);
+    if (colon == llvm::StringRef::npos)
+      return -1;
+    size_t num_start = colon + 1;
+    while (num_start < text.size() &&
+           (text[num_start] == ' ' || text[num_start] == '\t'))
+      num_start++;
+    size_t num_end = num_start;
+    if (num_end < text.size() && text[num_end] == '-')
+      num_end++;
+    while (num_end < text.size() && text[num_end] >= '0' &&
+           text[num_end] <= '9')
+      num_end++;
+    int val = 0;
+    text.substr(num_start, num_end - num_start).getAsInteger(10, val);
+    return val;
+  };
+
+  // Find the opening '[' of hardware_templates array
+  size_t arr_start = findChar(templates_pos, '[');
+  if (arr_start == llvm::StringRef::npos)
+    return false;
+  size_t arr_end = findMatchingBracket(arr_start, '[', ']');
+  if (arr_end == llvm::StringRef::npos)
+    return false;
+
+  // Iterate over template objects in the array
+  size_t pos = arr_start + 1;
+  while (pos < arr_end) {
+    // Find next template object
+    size_t obj_start = findChar(pos, '{');
+    if (obj_start == llvm::StringRef::npos || obj_start >= arr_end)
+      break;
+    size_t obj_end = findMatchingBracket(obj_start, '{', '}');
+    if (obj_end == llvm::StringRef::npos)
+      break;
+
+    llvm::StringRef obj_text = content.substr(obj_start, obj_end - obj_start + 1);
+
+    // Extract template_id
+    size_t tid_pos = obj_text.find("\"template_id\"");
+    int template_id = -1;
+    if (tid_pos != llvm::StringRef::npos) {
+      template_id = extractIntValue(obj_text, tid_pos);
+    }
+
+    // Extract supported_single_ops
+    size_t single_ops_pos = obj_text.find("\"supported_single_ops\"");
+    if (single_ops_pos != llvm::StringRef::npos && template_id >= 0) {
+      size_t single_arr_start = obj_text.find('[', single_ops_pos);
+      size_t single_arr_end = obj_text.find(']', single_arr_start);
+      if (single_arr_start != llvm::StringRef::npos &&
+          single_arr_end != llvm::StringRef::npos) {
+        llvm::StringRef single_arr =
+            obj_text.substr(single_arr_start + 1,
+                            single_arr_end - single_arr_start - 1);
+        // Parse string values in the array
+        size_t sq = 0;
+        while (sq < single_arr.size()) {
+          size_t qs = single_arr.find('"', sq);
+          if (qs == llvm::StringRef::npos)
+            break;
+          size_t qe = single_arr.find('"', qs + 1);
+          if (qe == llvm::StringRef::npos)
+            break;
+          std::string op_name =
+              single_arr.substr(qs + 1, qe - qs - 1).str();
+          hw_template_info.single_op_to_templates[op_name].insert(template_id);
+          sq = qe + 1;
+        }
+      }
+    }
+
+    // Extract supported_composite_ops
+    size_t composite_pos = obj_text.find("\"supported_composite_ops\"");
+    if (composite_pos != llvm::StringRef::npos && template_id >= 0) {
+      size_t comp_arr_start = obj_text.find('[', composite_pos);
+      if (comp_arr_start != llvm::StringRef::npos) {
+        // Find matching ']'
+        int depth = 1;
+        size_t comp_arr_end = comp_arr_start + 1;
+        while (comp_arr_end < obj_text.size() && depth > 0) {
+          if (obj_text[comp_arr_end] == '[')
+            depth++;
+          if (obj_text[comp_arr_end] == ']')
+            depth--;
+          comp_arr_end++;
+        }
+        llvm::StringRef comp_arr =
+            obj_text.substr(comp_arr_start, comp_arr_end - comp_arr_start);
+        // Find all "name" values in the composite ops array
+        size_t search_pos = 0;
+        while (search_pos < comp_arr.size()) {
+          size_t name_key = comp_arr.find("\"name\"", search_pos);
+          if (name_key == llvm::StringRef::npos)
+            break;
+          std::string pattern_name = extractStringValue(comp_arr, name_key);
+          if (!pattern_name.empty()) {
+            hw_template_info.fused_op_to_template[pattern_name] = template_id;
+            // Also add fused_op patterns to single_op_to_templates for
+            // cross-lookup compatibility.
+            hw_template_info.single_op_to_templates[pattern_name].insert(
+                template_id);
+          }
+          search_pos = name_key + 6;
+        }
+      }
+    }
+
+    pos = obj_end + 1;
+  }
+
+  llvm::errs() << "[parseHardwareConfigJson] Loaded hardware template info: " << hw_template_info.single_op_to_templates.size() << " single ops, " << hw_template_info.fused_op_to_template.size() << " fused ops\n";
+  for (const auto &[op_name, template_ids] :
+       hw_template_info.single_op_to_templates) {
+    llvm::errs() << "  " << op_name << " -> templates: {";
+    bool first = true;
+    for (int tid : template_ids) {
+      if (!first)
+        llvm::errs() << ", ";
+      llvm::errs() << tid;
+      first = false;
+    }
+    llvm::errs() << "}\n";
+  }
+  return true;
+}

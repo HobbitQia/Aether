@@ -1,0 +1,12 @@
+{
+  "app": "resnet",
+  "uf": 8,
+  "stage": "+FU",
+  "cycles": 3543040,
+  "baseline_cycles": 9449472,
+  "speedup": 2.6670520231213874,
+  "ae": 2.297246847852662,
+  "area": 2845008,
+  "utilization_pct": 59.37951589595376,
+  "raw_utilization_pct": 59.37951589595376
+}

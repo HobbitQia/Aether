@@ -1,0 +1,133 @@
+{
+  "hardware_configuration": {
+    "summary": {
+      "total_templates": 3
+    },
+    "hardware_templates": [
+      {
+        "template_id": 0,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.grant_once", "neura.grant_predicate", "neura.icmp"],
+        "supported_composite_ops": [
+          {"pattern_id": 2, "name": "icmp->grant_predicate"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.icmp"},
+          {"fu_id": 1, "op_type": "neura.grant_predicate"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 1}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 2,
+            "pattern_name": "icmp->grant_predicate",
+            "fu_mapping": [0, 1],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.icmp"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 1,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.add", "neura.grant_once", "neura.grant_predicate", "neura.phi_start"],
+        "supported_composite_ops": [
+          {"pattern_id": 4, "name": "phi_start->add"},
+          {"pattern_id": 1, "name": "grant_once->phi_start"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.phi_start"},
+          {"fu_id": 1, "op_type": "neura.add"},
+          {"fu_id": 2, "op_type": "neura.grant_once"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 1},
+          {"from_fu": 2, "to_fu": 0}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 1,
+            "pattern_name": "grant_once->phi_start",
+            "fu_mapping": [2, 0],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_once"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.phi_start"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 4,
+            "pattern_name": "phi_start->add",
+            "fu_mapping": [0, 1],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.add"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 2,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.grant_once", "neura.grant_predicate", "neura.not", "neura.store"],
+        "supported_composite_ops": [
+          {"pattern_id": 0, "name": "fused_op:not->grant_predicate->grant_predicate"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.not"},
+          {"fu_id": 1, "op_type": "neura.grant_predicate"},
+          {"fu_id": 2, "op_type": "neura.grant_predicate"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 1},
+          {"from_fu": 0, "to_fu": 2}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 0,
+            "pattern_name": "fused_op:not->grant_predicate->grant_predicate",
+            "fu_mapping": [0, 1, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.not"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1, 2],
+                "parallel_ops": ["neura.grant_predicate", "neura.grant_predicate"]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

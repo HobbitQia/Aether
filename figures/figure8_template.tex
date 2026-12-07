@@ -1,0 +1,119 @@
+
+\providecolor{clUtil}{HTML}{8EA66A}
+\definecolor{clr1}{HTML}{376795}   % APEX
+\definecolor{clr3}{HTML}{72BCD5}   % DSAGEN
+\definecolor{clr5}{HTML}{FED070}   % Plaid
+\definecolor{clr7}{HTML}{F08A48}   % Ours
+
+\begin{tikzpicture}
+\begin{axis}[
+    name=mainax,
+    width=0.95\columnwidth,
+    height=4.2cm,
+    xmin=0.55, xmax=4.45,
+    ymin=0, ymax=4,
+    xtick={1,2,3,4},
+    xticklabels={Harris,ResNet,LSTM,LLaMA},
+    x tick label style={font=\footnotesize},
+    ylabel={Normalized Speedup / AE},
+    ylabel style={font=\footnotesize, at={(axis description cs:-0.06,0.5)}},
+    y tick label style={font=\footnotesize},
+    ytick={0,1,2,3,4},
+    extra y ticks={1.0},
+    extra y tick style={grid=major, grid style={black, dashed, line width=0.6pt}},
+    extra y tick labels={},
+    ymajorgrids=true,
+    xmajorgrids=false,
+    major grid style={line width=0.2pt, draw=gray!30},
+    axis line style={black!70},
+    tick style={black!70},
+    tick align=outside,
+    enlarge x limits=0,
+    clip=false,
+]
+\addplot[ybar, bar width=3.2pt, bar shift=-17.5pt, fill=clr1, draw=black] coordinates {
+    (1,1.14) (2,1.00) (3,1.15) (4,1.12)};
+\addplot[ybar, bar width=3.2pt, bar shift=-12.5pt, fill=clr1, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (1,0.47) (2,0.59) (3,0.55) (4,0.56)};
+\addplot[ybar, bar width=3.2pt, bar shift=-7.5pt, fill=clr3, draw=black] coordinates {
+    (1,1.95) (2,1.60) (3,1.61) (4,1.81)};
+\addplot[ybar, bar width=3.2pt, bar shift=-2.5pt, fill=clr3, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (1,1.44) (2,1.40) (3,1.37) (4,1.46)};
+\addplot[ybar, bar width=3.2pt, bar shift=2.5pt, fill=clr5, draw=black] coordinates {
+    (1,1.26) (2,1.54) (3,1.51) (4,1.52)};
+\addplot[ybar, bar width=3.2pt, bar shift=7.5pt, fill=clr5, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (1,1.07) (2,1.31) (3,1.29) (4,1.30)};
+\addplot[ybar, bar width=3.2pt, bar shift=12.5pt, fill=clr7, draw=black] coordinates {
+    (1,1.99) (2,2.67) (3,3.20) (4,3.07)};
+\addplot[ybar, bar width=3.2pt, bar shift=17.5pt, fill=clr7, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (1,1.31) (2,2.30) (3,2.29) (4,2.55)};
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:1, 2.144) --
+    ([xshift=-5pt]  axis cs:1, 1.617) --
+    ([xshift=5pt]   axis cs:1, 1.957) --
+    ([xshift=15pt]  axis cs:1, 2.687);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:2, 1.252) --
+    ([xshift=-5pt]  axis cs:2, 1.456) --
+    ([xshift=5pt]   axis cs:2, 1.872) --
+    ([xshift=15pt]  axis cs:2, 2.375);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:3, 1.420) --
+    ([xshift=-5pt]  axis cs:3, 1.444) --
+    ([xshift=5pt]   axis cs:3, 1.847) --
+    ([xshift=15pt]  axis cs:3, 2.701);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:4, 1.404) --
+    ([xshift=-5pt]  axis cs:4, 1.296) --
+    ([xshift=5pt]   axis cs:4, 1.838) --
+    ([xshift=15pt]  axis cs:4, 2.698);
+\tikzset{utilnode/.style={circle, inner sep=0pt, minimum size=4pt, draw=black, line width=0.4pt}}
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:1, 2.144) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:2, 1.252) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:3, 1.420) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:4, 1.404) {};
+\node[utilnode, fill=clr3] at ([xshift=-5pt] axis cs:1, 1.617) {};
+\node[utilnode, fill=clr3] at ([xshift=-5pt] axis cs:2, 1.456) {};
+\node[utilnode, fill=clr3] at ([xshift=-5pt] axis cs:3, 1.444) {};
+\node[utilnode, fill=clr3] at ([xshift=-5pt] axis cs:4, 1.296) {};
+\node[utilnode, fill=clr5] at ([xshift=5pt] axis cs:1, 1.957) {};
+\node[utilnode, fill=clr5] at ([xshift=5pt] axis cs:2, 1.872) {};
+\node[utilnode, fill=clr5] at ([xshift=5pt] axis cs:3, 1.847) {};
+\node[utilnode, fill=clr5] at ([xshift=5pt] axis cs:4, 1.838) {};
+\node[utilnode, fill=clr7] at ([xshift=15pt] axis cs:1, 2.687) {};
+\node[utilnode, fill=clr7] at ([xshift=15pt] axis cs:2, 2.375) {};
+\node[utilnode, fill=clr7] at ([xshift=15pt] axis cs:3, 2.701) {};
+\node[utilnode, fill=clr7] at ([xshift=15pt] axis cs:4, 2.698) {};
+\node[font=\footnotesize\bfseries, anchor=south, text=clr7!90!black]
+    at ([xshift=15pt] axis cs:1, 2.687) {67.2\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clr7!90!black]
+    at ([xshift=15pt] axis cs:2, 2.667) {59.4\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clr7!90!black]
+    at ([xshift=15pt] axis cs:3, 3.200) {67.5\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clr7!90!black]
+    at ([xshift=15pt] axis cs:4, 3.070) {67.4\%};
+
+\end{axis}
+\begin{axis}[
+    width=0.95\columnwidth,
+    height=4.2cm,
+    xmin=0.55, xmax=4.45,
+    ymin=0, ymax=4,
+    axis x line=none,
+    axis y line*=right,
+    ylabel={Tile Utilization (\%)},
+    ylabel style={font=\footnotesize, at={(axis description cs:1.06,0.5)}},
+    y tick label style={font=\footnotesize, xshift=2pt},
+    ytick={0,1,2,3,4},
+    yticklabels={0,25,50,75,100},
+    tick style={black!70},
+    axis line style={black!70},
+    enlarge x limits=0,
+    clip=false,
+]
+\end{axis}
+\end{tikzpicture}

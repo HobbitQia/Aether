@@ -1,0 +1,13 @@
+app,method,speedup,ae,utilization_pct,source
+harris,APEX,1.14,0.47,53.6,saved comparison; proportional AE estimate
+resnet,APEX,1.0,0.59,31.3,saved comparison; proportional AE estimate
+lstm,APEX,1.15,0.55,35.5,saved comparison; proportional AE estimate
+llama,APEX,1.12,0.56,35.1,saved comparison; proportional AE estimate
+harris,DSAGEN,1.95,1.44,40.4,proportional estimate (all three metrics)
+resnet,DSAGEN,1.6,1.4,36.4,saved comparison; proportional AE estimate
+lstm,DSAGEN,1.61,1.37,36.1,saved comparison; proportional AE estimate
+llama,DSAGEN,1.81,1.46,32.4,saved comparison; proportional AE estimate
+harris,Plaid,1.26,1.07,48.9,saved Plaid comparison
+resnet,Plaid,1.54,1.31,46.8,saved Plaid comparison
+lstm,Plaid,1.51,1.29,46.2,saved Plaid comparison
+llama,Plaid,1.52,1.3,46.0,saved Plaid comparison

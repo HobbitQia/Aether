@@ -1,0 +1,460 @@
+{
+  "hardware_configuration": {
+    "summary": {
+      "total_templates": 8
+    },
+    "hardware_templates": [
+      {
+        "template_id": 0,
+        "instance_count": 27,
+        "supported_single_ops": ["neura.grant_once", "neura.grant_predicate", "neura.icmp", "neura.not", "neura.or", "neura.phi_start", "neura.store"],
+        "supported_composite_ops": [
+          {"pattern_id": 4, "name": "fused_op:fused_op:fused_op:icmp->grant_predicate->fused_op:phi_start->grant_predicate->grant_predicate->grant_predicate::catalog_4"},
+          {"pattern_id": 9, "name": "fused_op:fused_op:fused_op:not->grant_predicate->fused_op:grant_predicate->grant_predicate->fused_op:grant_predicate->grant_predicate->grant_predicate::catalog_9"},
+          {"pattern_id": 14, "name": "fused_op:fused_op:fused_op:not->grant_predicate->fused_op:grant_predicate->grant_predicate->fused_op:grant_predicate->grant_predicate->grant_predicate::catalog_14"},
+          {"pattern_id": 8, "name": "fused_op:icmp->grant_predicate->grant_predicate::catalog_8"},
+          {"pattern_id": 7, "name": "not->grant_predicate::catalog_7"},
+          {"pattern_id": 13, "name": "icmp->grant_predicate::catalog_13"},
+          {"pattern_id": 5, "name": "phi_start->grant_predicate::catalog_5"},
+          {"pattern_id": 6, "name": "phi_start->grant_predicate::catalog_6"},
+          {"pattern_id": 10, "name": "grant_predicate->grant_predicate::catalog_10"},
+          {"pattern_id": 11, "name": "grant_predicate->grant_predicate::catalog_11"},
+          {"pattern_id": 12, "name": "grant_predicate->grant_predicate::catalog_12"},
+          {"pattern_id": 15, "name": "grant_predicate->grant_predicate::catalog_15"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.icmp"},
+          {"fu_id": 1, "op_type": "neura.phi_start"},
+          {"fu_id": 2, "op_type": "neura.grant_predicate"},
+          {"fu_id": 3, "op_type": "neura.grant_predicate"},
+          {"fu_id": 4, "op_type": "neura.grant_predicate"},
+          {"fu_id": 5, "op_type": "neura.grant_predicate"},
+          {"fu_id": 6, "op_type": "neura.not"},
+          {"fu_id": 7, "op_type": "neura.grant_predicate"},
+          {"fu_id": 8, "op_type": "neura.grant_predicate"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 2},
+          {"from_fu": 0, "to_fu": 4},
+          {"from_fu": 1, "to_fu": 2},
+          {"from_fu": 2, "to_fu": 3},
+          {"from_fu": 2, "to_fu": 5},
+          {"from_fu": 3, "to_fu": 7},
+          {"from_fu": 3, "to_fu": 8},
+          {"from_fu": 6, "to_fu": 2},
+          {"from_fu": 6, "to_fu": 4},
+          {"from_fu": 6, "to_fu": 5},
+          {"from_fu": 6, "to_fu": 7},
+          {"from_fu": 6, "to_fu": 8}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 4,
+            "pattern_name": "fused_op:fused_op:fused_op:icmp->grant_predicate->fused_op:phi_start->grant_predicate->grant_predicate->grant_predicate::catalog_4",
+            "fu_mapping": [0, 1, 2, 3, 4, 5],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0, 1],
+                "parallel_ops": ["neura.icmp", "neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2, 3, 4, 5],
+                "parallel_ops": ["neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 5,
+            "pattern_name": "phi_start->grant_predicate::catalog_5",
+            "fu_mapping": [1, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 6,
+            "pattern_name": "phi_start->grant_predicate::catalog_6",
+            "fu_mapping": [1, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 7,
+            "pattern_name": "not->grant_predicate::catalog_7",
+            "fu_mapping": [6, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [6],
+                "parallel_ops": ["neura.not"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 8,
+            "pattern_name": "fused_op:icmp->grant_predicate->grant_predicate::catalog_8",
+            "fu_mapping": [0, 2, 3],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.icmp"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2, 3],
+                "parallel_ops": ["neura.grant_predicate", "neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 9,
+            "pattern_name": "fused_op:fused_op:fused_op:not->grant_predicate->fused_op:grant_predicate->grant_predicate->fused_op:grant_predicate->grant_predicate->grant_predicate::catalog_9",
+            "fu_mapping": [6, 2, 3, 4, 5, 7, 8],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [6, 2, 3],
+                "parallel_ops": ["neura.not", "neura.grant_predicate", "neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [4, 5, 7, 8],
+                "parallel_ops": ["neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 10,
+            "pattern_name": "grant_predicate->grant_predicate::catalog_10",
+            "fu_mapping": [2, 3],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [3],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 11,
+            "pattern_name": "grant_predicate->grant_predicate::catalog_11",
+            "fu_mapping": [2, 3],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [3],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 12,
+            "pattern_name": "grant_predicate->grant_predicate::catalog_12",
+            "fu_mapping": [2, 3],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [3],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 13,
+            "pattern_name": "icmp->grant_predicate::catalog_13",
+            "fu_mapping": [0, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.icmp"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 14,
+            "pattern_name": "fused_op:fused_op:fused_op:not->grant_predicate->fused_op:grant_predicate->grant_predicate->fused_op:grant_predicate->grant_predicate->grant_predicate::catalog_14",
+            "fu_mapping": [6, 2, 3, 4, 5, 7, 8],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [6, 2, 3],
+                "parallel_ops": ["neura.not", "neura.grant_predicate", "neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [4, 5, 7, 8],
+                "parallel_ops": ["neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate", "neura.grant_predicate"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 15,
+            "pattern_name": "grant_predicate->grant_predicate::catalog_15",
+            "fu_mapping": [2, 3],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.grant_predicate"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [3],
+                "parallel_ops": ["neura.grant_predicate"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 1,
+        "instance_count": 2,
+        "supported_single_ops": ["neura.add", "neura.phi_start"],
+        "supported_composite_ops": [
+          {"pattern_id": 2, "name": "phi_start->add::catalog_2"},
+          {"pattern_id": 3, "name": "phi_start->add::catalog_3"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.phi_start"},
+          {"fu_id": 1, "op_type": "neura.add"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 1}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 2,
+            "pattern_name": "phi_start->add::catalog_2",
+            "fu_mapping": [0, 1],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.add"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 3,
+            "pattern_name": "phi_start->add::catalog_3",
+            "fu_mapping": [0, 1],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.add"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 2,
+        "instance_count": 2,
+        "supported_single_ops": ["neura.grant_once", "neura.grant_predicate", "neura.phi_start"],
+        "supported_composite_ops": [
+          {"pattern_id": 0, "name": "grant_once->fused_op:phi_start->phi_start::catalog_0"},
+          {"pattern_id": 1, "name": "grant_once->fused_op:phi_start->phi_start::catalog_1"}
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.grant_once"},
+          {"fu_id": 1, "op_type": "neura.phi_start"},
+          {"fu_id": 2, "op_type": "neura.phi_start"}
+        ],
+        "fu_connections": [
+          {"from_fu": 0, "to_fu": 1},
+          {"from_fu": 1, "to_fu": 2}
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 0,
+            "pattern_name": "grant_once->fused_op:phi_start->phi_start::catalog_0",
+            "fu_mapping": [0, 1, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.grant_once"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.phi_start"]
+              }
+            ]
+          },
+          {
+            "pattern_id": 1,
+            "pattern_name": "grant_once->fused_op:phi_start->phi_start::catalog_1",
+            "fu_mapping": [0, 1, 2],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [0],
+                "parallel_ops": ["neura.grant_once"]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [1],
+                "parallel_ops": ["neura.phi_start"]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [2],
+                "parallel_ops": ["neura.phi_start"]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 3,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.gep"],
+        "supported_composite_ops": [
+
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.gep"}
+        ],
+        "fu_connections": [
+
+        ],
+        "pattern_execution_plans": [
+
+        ]
+      },
+      {
+        "template_id": 4,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.load", "neura.store"],
+        "supported_composite_ops": [
+
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.load"}
+        ],
+        "fu_connections": [
+
+        ],
+        "pattern_execution_plans": [
+
+        ]
+      },
+      {
+        "template_id": 5,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.mul"],
+        "supported_composite_ops": [
+
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.mul"}
+        ],
+        "fu_connections": [
+
+        ],
+        "pattern_execution_plans": [
+
+        ]
+      },
+      {
+        "template_id": 6,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.return_void"],
+        "supported_composite_ops": [
+
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.return_void"}
+        ],
+        "fu_connections": [
+
+        ],
+        "pattern_execution_plans": [
+
+        ]
+      },
+      {
+        "template_id": 7,
+        "instance_count": 1,
+        "supported_single_ops": ["neura.shl"],
+        "supported_composite_ops": [
+
+        ],
+        "functional_units": [
+          {"fu_id": 0, "op_type": "neura.shl"}
+        ],
+        "fu_connections": [
+
+        ],
+        "pattern_execution_plans": [
+
+        ]
+      }
+    ]
+  }
+}

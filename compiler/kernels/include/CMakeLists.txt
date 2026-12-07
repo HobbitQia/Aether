@@ -1,0 +1,3 @@
+add_subdirectory(NeuraDialect)
+add_subdirectory(TaskflowDialect)
+add_subdirectory(Conversion)

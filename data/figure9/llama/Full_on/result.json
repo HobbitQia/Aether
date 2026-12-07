@@ -1,0 +1,12 @@
+{
+  "app": "llama",
+  "uf": "8_4_4_8_4_4_1_8",
+  "stage": "Full_on",
+  "cycles": 860,
+  "baseline_cycles": 2640,
+  "speedup": 3.0697674418604652,
+  "ae": 2.5461092498590103,
+  "area": 2954528,
+  "utilization_pct": 67.44186046511628,
+  "raw_utilization_pct": 67.44186046511628
+}

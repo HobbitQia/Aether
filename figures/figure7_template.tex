@@ -1,0 +1,206 @@
+
+\providecolor{clSpeed}{HTML}{E7A37A}
+\providecolor{clAe}{HTML}{B7C7D9}
+\providecolor{clUtil}{HTML}{8EA66A}
+\providecolor{clGrid}{HTML}{CFCFCF}
+
+\definecolor{clr1}{HTML}{376795}   % APEX
+\definecolor{clr2}{HTML}{72BCD5}   % DSAGEN
+\definecolor{clr3}{HTML}{FED070}   % Plaid
+\definecolor{clr4}{HTML}{F08A48}   % Ours
+
+\begin{tikzpicture}[xshift=-1.2pt]
+\begin{axis}[
+    name=mainax,
+    width=\textwidth,
+    height=3.8cm,
+    ymin=0, ymax=2.5,
+    ylabel={Normalized Speedup / AE},
+    ylabel style={font=\footnotesize, at={(axis description cs:-0.04,0.42)}},
+    symbolic x coords={fir,latnrm,fft,dtw,spmv,conv,relu,hist,mvt,gemm},
+    xtick=data,
+    x tick label style={font=\footnotesize},
+    y tick label style={font=\footnotesize},
+    ytick={0, 0.5, 1.0, 1.5, 2.0, 2.5},
+    extra y ticks={1.0},
+    extra y tick style={grid=major, grid style={black, dashed, line width=0.6pt}},
+    extra y tick labels={},
+    ybar=0.6pt,
+    bar width=3.2pt,
+    enlarge x limits=0.055,
+    ymajorgrids=true,
+    xmajorgrids=false,
+    major grid style={line width=0.2pt, draw=gray!30},
+    axis line style={black!70},
+    tick style={black!70},
+    tick align=outside,
+    clip=false,
+]
+\addplot[ybar, bar width=3.2pt, bar shift=-17.5pt, fill=clr1, draw=black] coordinates {
+    (fir,1.600000000) (latnrm,1.000000000) (fft,2.166666667) (dtw,1.200000000)
+    (spmv,1.625000000) (conv,1.600000000) (relu,0.923076923) (hist,1.500000000) (mvt,1.214285714) (gemm,1.062500000)};
+\addplot[ybar, bar width=3.2pt, bar shift=-12.5pt, fill=clr1, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (fir,1.564493022) (latnrm,0.945052233) (fft,1.725873532) (dtw,1.113869613)
+    (spmv,1.588938225) (conv,1.564493022) (relu,0.860180068) (hist,1.486259009) (mvt,1.165477474) (gemm,0.960883204)};
+\addplot[ybar, bar width=3.2pt, bar shift=-7.5pt, fill=clr2, draw=black] coordinates {
+    (fir,1.000000000) (latnrm,1.000000000) (fft,1.000000000) (dtw,1.000000000)
+    (spmv,1.000000000) (conv,1.000000000) (relu,1.000000000) (hist,1.000000000) (mvt,1.000000000) (gemm,1.000000000)};
+\addplot[ybar, bar width=3.2pt, bar shift=-2.5pt, fill=clr2, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (fir,1.000000000) (latnrm,1.000000000) (fft,1.000000000) (dtw,1.000000000)
+    (spmv,1.000000000) (conv,1.000000000) (relu,1.000000000) (hist,1.000000000) (mvt,1.000000000) (gemm,1.000000000)};
+\addplot[ybar, bar width=3.2pt, bar shift=2.5pt, fill=clr3, draw=black] coordinates {
+    (fir,1.333333333) (latnrm,0.909090909) (fft,1.181818182) (dtw,1.000000000)
+    (spmv,1.444444444) (conv,1.333333333) (relu,0.923076923) (hist,1.500000000) (mvt,1.062500000) (gemm,0.850000000)};
+\addplot[ybar, bar width=3.2pt, bar shift=7.5pt, fill=clr3, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (fir,1.138342447) (latnrm,0.776142578) (fft,1.008985351) (dtw,0.853756836)
+    (spmv,1.233204318) (conv,1.138342447) (relu,0.788083233) (hist,1.280635253) (mvt,0.907116638) (gemm,0.725693310)};
+\addplot[ybar, bar width=3.2pt, bar shift=12.5pt, fill=clr4, draw=black] coordinates {
+    (fir,2.000000000) (latnrm,1.428571429) (fft,2.166666667) (dtw,1.800000000)
+    (spmv,2.166666667) (conv,2.000000000) (relu,1.500000000) (hist,2.400000000) (mvt,1.545454545) (gemm,1.214285714)};
+\addplot[ybar, bar width=3.2pt, bar shift=17.5pt, fill=clr4, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}] coordinates {
+    (fir,1.919609957) (latnrm,1.395924096) (fft,1.964633607) (dtw,1.604252645)
+    (spmv,1.746740851) (conv,1.919609957) (relu,1.445541377) (hist,2.378014414) (mvt,1.313431405) (gemm,1.149712979)};
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:fir, 1.156250000) -- ([xshift=-5pt] axis cs:fir, 0.722656250) --
+    ([xshift=5pt] axis cs:fir, 0.963541667) -- ([xshift=15pt] axis cs:fir, 1.445312500);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:latnrm, 0.859375000) -- ([xshift=-5pt] axis cs:latnrm, 0.859375000) --
+    ([xshift=5pt] axis cs:latnrm, 0.781250000) -- ([xshift=15pt] axis cs:latnrm, 1.227678571);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:fft, 2.239583333) -- ([xshift=-5pt] axis cs:fft, 1.033653846) --
+    ([xshift=5pt] axis cs:fft, 1.221590909) -- ([xshift=15pt] axis cs:fft, 2.239583333);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:dtw, 1.000000000) -- ([xshift=-5pt] axis cs:dtw, 0.833333333) --
+    ([xshift=5pt] axis cs:dtw, 0.833333333) -- ([xshift=15pt] axis cs:dtw, 1.500000000);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:spmv, 1.972656250) -- ([xshift=-5pt] axis cs:spmv, 1.213942308) --
+    ([xshift=5pt] axis cs:spmv, 1.753472222) -- ([xshift=15pt] axis cs:spmv, 2.500000000);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:conv, 1.156250000) -- ([xshift=-5pt] axis cs:conv, 0.722656250) --
+    ([xshift=5pt] axis cs:conv, 0.963541667) -- ([xshift=15pt] axis cs:conv, 1.445312500);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:relu, 0.805288462) -- ([xshift=-5pt] axis cs:relu, 0.872395833) --
+    ([xshift=5pt] axis cs:relu, 0.805288462) -- ([xshift=15pt] axis cs:relu, 1.308593750);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:hist, 0.742187500) -- ([xshift=-5pt] axis cs:hist, 0.494791667) --
+    ([xshift=5pt] axis cs:hist, 0.742187500) -- ([xshift=15pt] axis cs:hist, 1.187500000);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:mvt, 1.439732143) -- ([xshift=-5pt] axis cs:mvt, 1.185661765) --
+    ([xshift=5pt] axis cs:mvt, 1.259765625) -- ([xshift=15pt] axis cs:mvt, 1.832386364);
+\draw[black, semithick]
+    ([xshift=-15pt] axis cs:gemm, 1.367187500) -- ([xshift=-5pt] axis cs:gemm, 1.286764706) --
+    ([xshift=5pt] axis cs:gemm, 1.093750000) -- ([xshift=15pt] axis cs:gemm, 1.562500000);
+\tikzset{utilnode/.style={circle, inner sep=0pt, minimum size=4pt, draw=black, line width=0.4pt}}
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:fir, 1.156250000) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:latnrm, 0.859375000) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:fft, 2.239583333) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:dtw, 1.000000000) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:spmv, 1.972656250) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:conv, 1.156250000) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:relu, 0.805288462) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:hist, 0.742187500) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:mvt, 1.439732143) {};
+\node[utilnode, fill=clr1] at ([xshift=-15pt] axis cs:gemm, 1.367187500) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:fir, 0.722656250) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:latnrm, 0.859375000) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:fft, 1.033653846) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:dtw, 0.833333333) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:spmv, 1.213942308) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:conv, 0.722656250) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:relu, 0.872395833) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:hist, 0.494791667) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:mvt, 1.185661765) {};
+\node[utilnode, fill=clr2] at ([xshift=-5pt] axis cs:gemm, 1.286764706) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:fir, 0.963541667) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:latnrm, 0.781250000) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:fft, 1.221590909) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:dtw, 0.833333333) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:spmv, 1.753472222) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:conv, 0.963541667) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:relu, 0.805288462) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:hist, 0.742187500) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:mvt, 1.259765625) {};
+\node[utilnode, fill=clr3] at ([xshift=5pt] axis cs:gemm, 1.093750000) {};
+\tikzset{utillabel/.style={font=\fontsize{6.2}{6.8}\selectfont\bfseries, text=clr4!90!black, anchor=west}}
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:fir, 1.445312500) {};
+\node[utillabel] at ([xshift=16pt, yshift=-1pt] axis cs:fir, 1.445312500) {58\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:latnrm, 1.227678571) {};
+\node[utillabel, anchor=south] at ([xshift=15pt, yshift=1.5pt] axis cs:latnrm, 1.227678571) {49\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:fft, 2.239583333) {};
+\node[utillabel] at ([xshift=16pt, yshift=-3pt] axis cs:fft, 2.239583333) {90\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:dtw, 1.500000000) {};
+\node[utillabel] at ([xshift=16pt, yshift=-3pt] axis cs:dtw, 1.500000000) {60\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:spmv, 2.500000000) {};
+\node[utillabel] at ([xshift=16pt, yshift=-1pt] axis cs:spmv, 2.500000000) {100\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:conv, 1.445312500) {};
+\node[utillabel] at ([xshift=16pt, yshift=-1pt] axis cs:conv, 1.445312500) {58\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:relu, 1.308593750) {};
+\node[utillabel] at ([xshift=16pt, yshift=-1pt] axis cs:relu, 1.308593750) {52\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:hist, 1.187500000) {};
+\node[utillabel, anchor=east] at ([xshift=13pt, yshift=-1pt] axis cs:hist, 1.187500000) {48\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:mvt, 1.832386364) {};
+\node[utillabel] at ([xshift=16pt, yshift=-3pt] axis cs:mvt, 1.832386364) {73\%};
+\node[utilnode, fill=clr4] at ([xshift=15pt] axis cs:gemm, 1.562500000) {};
+\node[utillabel, anchor=east] at ([xshift=14pt, yshift=-1pt] axis cs:gemm, 1.562500000) {62\%};
+
+\end{axis}
+
+\newcommand{\legendsquare}[1]{%
+    \raisebox{0.7ex-0.5\height}{\tikz{\draw[draw=black, fill=#1] (0,0) rectangle (0.18,0.18);}}%
+}
+\newcommand{\legendhatch}[1]{%
+    \raisebox{0.7ex-0.5\height}{\tikz{\draw[draw=black, fill=#1, postaction={pattern=north east lines, pattern color=black!70}] (0,0) rectangle (0.18,0.18);}}%
+}
+\newcommand{\legendutil}[1]{%
+    \raisebox{0.7ex-0.5\height}{\tikz{%
+        \draw[black, semithick] (0,0.09) -- (0.36,0.09);%
+        \fill[#1] (0.18,0.09) circle (2.5pt);%
+        \draw[black, line width=0.4pt] (0.18,0.09) circle (2.5pt);%
+    }}%
+}
+\node[
+    font=\fontsize{6.2}{6.8}\selectfont,
+    draw=gray!50,
+    fill=white,
+    inner xsep=4pt,
+    inner ysep=2.5pt,
+    anchor=south
+] at ([yshift=7pt]mainax.north) {%
+    \legendsquare{clr1}\hspace{1.5pt}APEX Speedup\hspace{3pt}%
+    \legendhatch{clr1}\hspace{1.5pt}APEX AE\hspace{3pt}%
+    \legendutil{clr1}\hspace{1.5pt}APEX Util.\hspace{5pt}%
+    \legendsquare{clr2}\hspace{1.5pt}DSAGEN Speedup\hspace{3pt}%
+    \legendhatch{clr2}\hspace{1.5pt}DSAGEN AE\hspace{3pt}%
+    \legendutil{clr2}\hspace{1.5pt}DSAGEN Util.\hspace{5pt}%
+    \legendsquare{clr3}\hspace{1.5pt}Plaid Speedup\hspace{3pt}%
+    \legendhatch{clr3}\hspace{1.5pt}Plaid AE\hspace{3pt}%
+    \legendutil{clr3}\hspace{1.5pt}Plaid Util.\hspace{5pt}%
+    \legendsquare{clr4}\hspace{1.5pt}Ours Speedup\hspace{3pt}%
+    \legendhatch{clr4}\hspace{1.5pt}Ours AE\hspace{3pt}%
+    \legendutil{clr4}\hspace{1.5pt}Ours Util.%
+};
+\begin{axis}[
+    width=\textwidth,
+    height=3.8cm,
+    ymin=0, ymax=2.5,
+    symbolic x coords={fir,latnrm,fft,dtw,spmv,conv,relu,hist,mvt,gemm},
+    xmin=fir, xmax=gemm,
+    xtick=\empty,
+    axis x line=none,
+    axis y line*=right,
+    ylabel={Tile Utilization (\%)},
+    ylabel style={font=\footnotesize, at={(axis description cs:1.035,0.5)}},
+    y tick label style={font=\footnotesize, xshift=0pt},
+    ytick={0, 0.5, 1.0, 1.5, 2.0, 2.5},
+    yticklabels={0,20,40,60,80,100},
+    tick style={black!70},
+    axis line style={black!70},
+    enlarge x limits=0.055,
+    clip=false,
+]
+\end{axis}
+\end{tikzpicture}

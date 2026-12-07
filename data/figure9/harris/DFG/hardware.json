@@ -1,0 +1,2132 @@
+{
+  "hardware_configuration": {
+    "summary": {
+      "total_templates": 19
+    },
+    "hardware_templates": [
+      {
+        "template_id": 0,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 0,
+            "name": "fused_op:fused_op:counter->add->fused_op:add->load_indexed->fused_op:add->load_indexed::catalog_0"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.load_indexed"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 0,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 5
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 0,
+            "pattern_name": "fused_op:fused_op:counter->add->fused_op:add->load_indexed->fused_op:add->load_indexed::catalog_0",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1,
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.counter",
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  3,
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  5
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              0,
+              1,
+              2
+            ],
+            "output_cycles": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 1,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 1,
+            "name": "add->fused_op:add->load_indexed::catalog_1"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 1,
+            "pattern_name": "add->fused_op:add->load_indexed::catalog_1",
+            "fu_mapping": [
+              0,
+              1,
+              2
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 1,
+            "result_output_cycles": [
+              0
+            ],
+            "output_cycles": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 2,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 2,
+            "name": "fused_op:add->fused_op:add->load_indexed->sub::catalog_2"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.sub"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 2,
+            "pattern_name": "fused_op:add->fused_op:add->load_indexed->sub::catalog_2",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.sub"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 3,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 3,
+            "name": "fused_op:fused_op:add->load_indexed->fused_op:mul->add->fused_op:fused_op:mul->sub->add::catalog_3"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.sub"
+          },
+          {
+            "fu_id": 6,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 4,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 5,
+            "to_fu": 6
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 3,
+            "pattern_name": "fused_op:fused_op:add->load_indexed->fused_op:mul->add->fused_op:fused_op:mul->sub->add::catalog_3",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 4,
+                "parallel_fus": [
+                  5
+                ],
+                "parallel_ops": [
+                  "neura.sub"
+                ]
+              },
+              {
+                "stage": 5,
+                "parallel_fus": [
+                  6
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              2
+            ],
+            "output_cycles": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 4,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 4,
+            "name": "fused_op:fused_op:counter->add->fused_op:add->load_indexed->fused_op:add->load_indexed::catalog_4"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.load_indexed"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 4,
+            "pattern_name": "fused_op:fused_op:counter->add->fused_op:add->load_indexed->fused_op:add->load_indexed::catalog_4",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.counter",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2,
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  4,
+                  5
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              0,
+              1,
+              2
+            ],
+            "output_cycles": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 5,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 5,
+            "name": "fused_op:fused_op:add->load_indexed->fused_op:mul->add->fused_op:fused_op:mul->sub->add::catalog_5"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.sub"
+          },
+          {
+            "fu_id": 6,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 4,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 5,
+            "to_fu": 6
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 5,
+            "pattern_name": "fused_op:fused_op:add->load_indexed->fused_op:mul->add->fused_op:fused_op:mul->sub->add::catalog_5",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 4,
+                "parallel_fus": [
+                  5
+                ],
+                "parallel_ops": [
+                  "neura.sub"
+                ]
+              },
+              {
+                "stage": 5,
+                "parallel_fus": [
+                  6
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              2
+            ],
+            "output_cycles": [
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 6,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 6,
+            "name": "counter->fused_op:counter->fused_op:load_indexed->mul::catalog_6"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.mul"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 6,
+            "pattern_name": "counter->fused_op:counter->fused_op:load_indexed->mul::catalog_6",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.counter",
+                  "neura.counter"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              0,
+              1,
+              2
+            ],
+            "output_cycles": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 7,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 7,
+            "name": "counter->fused_op:fused_op:counter->load_indexed->fused_op:load_indexed->mul::catalog_7"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.mul"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 7,
+            "pattern_name": "counter->fused_op:fused_op:counter->load_indexed->fused_op:load_indexed->mul::catalog_7",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.counter",
+                  "neura.counter"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2,
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 3,
+            "result_output_cycles": [
+              0,
+              1,
+              2
+            ],
+            "output_cycles": [
+              0,
+              1,
+              2
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 8,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.counter",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 8,
+            "name": "counter->add::catalog_8"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 1
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 8,
+            "pattern_name": "counter->add::catalog_8",
+            "fu_mapping": [
+              0,
+              1
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0
+                ],
+                "parallel_ops": [
+                  "neura.counter"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              0,
+              1
+            ],
+            "output_cycles": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 9,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 9,
+            "name": "counter->fused_op:load_indexed->mul::catalog_9"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.mul"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 1
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 9,
+            "pattern_name": "counter->fused_op:load_indexed->mul::catalog_9",
+            "fu_mapping": [
+              0,
+              1,
+              2
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0
+                ],
+                "parallel_ops": [
+                  "neura.counter"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              0,
+              1
+            ],
+            "output_cycles": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 10,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 10,
+            "name": "fused_op:add->load_indexed->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_10"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 4,
+            "to_fu": 5
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 10,
+            "pattern_name": "fused_op:add->load_indexed->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_10",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2,
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  5
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 11,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 11,
+            "name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_11"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 6,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 7,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 4,
+            "to_fu": 6
+          },
+          {
+            "from_fu": 5,
+            "to_fu": 7
+          },
+          {
+            "from_fu": 6,
+            "to_fu": 7
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 11,
+            "pattern_name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_11",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1,
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  3,
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  5,
+                  6
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  7
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 12,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 12,
+            "name": "add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_12"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 12,
+            "pattern_name": "add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_12",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 13,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 13,
+            "name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_13"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 5,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 6,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 7,
+            "op_type": "neura.add"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 4
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 5
+          },
+          {
+            "from_fu": 4,
+            "to_fu": 6
+          },
+          {
+            "from_fu": 5,
+            "to_fu": 7
+          },
+          {
+            "from_fu": 6,
+            "to_fu": 7
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 13,
+            "pattern_name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->fused_op:fused_op:add->load_indexed->fused_op:mul->add::catalog_13",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1,
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  3,
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  5,
+                  6
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  7
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 14,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.div",
+          "neura.load_indexed",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 14,
+            "name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->div::catalog_14"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.div"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 2,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 14,
+            "pattern_name": "fused_op:add->fused_op:add->load_indexed->fused_op:add->div::catalog_14",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.add",
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 3,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.div"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              1
+            ],
+            "output_cycles": [
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 15,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.counter",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 15,
+            "name": "counter->fused_op:fused_op:counter->load_indexed->fused_op:load_indexed->mul::catalog_15"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.counter"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 3,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 4,
+            "op_type": "neura.mul"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 0,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 3
+          },
+          {
+            "from_fu": 3,
+            "to_fu": 4
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 15,
+            "pattern_name": "counter->fused_op:fused_op:counter->load_indexed->fused_op:load_indexed->mul::catalog_15",
+            "fu_mapping": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0,
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.counter",
+                  "neura.counter"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  2,
+                  3
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed",
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  4
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 4,
+            "result_output_cycles": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "output_cycles": [
+              0,
+              1,
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 16,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.load_indexed",
+          "neura.mul",
+          "neura.store_indexed",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 16,
+            "name": "fused_op:load_indexed->mul->sub::catalog_16"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.load_indexed"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 2,
+            "op_type": "neura.sub"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 1
+          },
+          {
+            "from_fu": 1,
+            "to_fu": 2
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 16,
+            "pattern_name": "fused_op:load_indexed->mul->sub::catalog_16",
+            "fu_mapping": [
+              0,
+              1,
+              2
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0
+                ],
+                "parallel_ops": [
+                  "neura.load_indexed"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 2,
+                "parallel_fus": [
+                  2
+                ],
+                "parallel_ops": [
+                  "neura.sub"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 2,
+            "result_output_cycles": [
+              0,
+              1
+            ],
+            "output_cycles": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 17,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.mul",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 17,
+            "name": "add->mul::catalog_17"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.add"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.mul"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 1
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 17,
+            "pattern_name": "add->mul::catalog_17",
+            "fu_mapping": [
+              0,
+              1
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0
+                ],
+                "parallel_ops": [
+                  "neura.add"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 1,
+            "result_output_cycles": [
+              0
+            ],
+            "output_cycles": [
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "template_id": 18,
+        "instance_count": 1,
+        "supported_single_ops": [
+          "neura.add",
+          "neura.mul",
+          "neura.sub"
+        ],
+        "supported_composite_ops": [
+          {
+            "pattern_id": 18,
+            "name": "mul->sub::catalog_18"
+          }
+        ],
+        "functional_units": [
+          {
+            "fu_id": 0,
+            "op_type": "neura.mul"
+          },
+          {
+            "fu_id": 1,
+            "op_type": "neura.sub"
+          }
+        ],
+        "fu_connections": [
+          {
+            "from_fu": 0,
+            "to_fu": 1
+          }
+        ],
+        "pattern_execution_plans": [
+          {
+            "pattern_id": 18,
+            "pattern_name": "mul->sub::catalog_18",
+            "fu_mapping": [
+              0,
+              1
+            ],
+            "execution_stages": [
+              {
+                "stage": 0,
+                "parallel_fus": [
+                  0
+                ],
+                "parallel_ops": [
+                  "neura.mul"
+                ]
+              },
+              {
+                "stage": 1,
+                "parallel_fus": [
+                  1
+                ],
+                "parallel_ops": [
+                  "neura.sub"
+                ]
+              }
+            ],
+            "execution_latency_cycles": 1,
+            "result_output_cycles": [
+              0
+            ],
+            "output_cycles": [
+              0
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

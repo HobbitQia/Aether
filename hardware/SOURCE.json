@@ -1,0 +1,62 @@
+{
+  "files": [
+    {
+      "path": "source/cgra.v",
+      "archive": "jiajunswork.zip",
+      "member": "jiajunswork/cgra.v",
+      "sha256": "cbeecbad607e0341c73fb0467cf9dc524d826e97ac90179c00ce83569b1e9e3b"
+    },
+    {
+      "path": "source/tile.v",
+      "archive": "jiajunswork.zip",
+      "member": "jiajunswork/tile.v",
+      "sha256": "558c66c9ae3b8c778eb63e68f79730f0f69099cbfc9417ee824715ae5e01bb36"
+    },
+    {
+      "path": "source/runqjj_innovus_handoff.tcl",
+      "archive": "jiajunswork.zip",
+      "member": "jiajunswork/runqjj_innovus_handoff.tcl",
+      "sha256": "9bc8673d07738b13584b855bdb4b8a2f0a5837891a5cb4f38524cfed45cca544"
+    },
+    {
+      "path": "revised/cgra_area.rpt",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/reports/cgra_area.rpt",
+      "uncompressed_sha256": "e4a2fe0b3675e3405c67e2cfac25312d51175bd36e8f0e9b55a76ac787f50ca3"
+    },
+    {
+      "path": "revised/cgra_timing.rpt",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/reports/cgra_timing.rpt",
+      "uncompressed_sha256": "f0fa65f4c62b54eec971fc56348c093e1eb448e60f66fe7b84e77574709087c1"
+    },
+    {
+      "path": "revised/cgra_power.rpt",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/reports/cgra_power.rpt",
+      "uncompressed_sha256": "aaa318e2f42c9ce470f626f570d216b0e63c8e2265dd4ad6bdc4f975dc9fc6fe"
+    },
+    {
+      "path": "revised/cgra_qor.rpt",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/reports/cgra_qor.rpt",
+      "uncompressed_sha256": "c2a72d2de199842f2cd28ade0d289569cd59c00de2b77ed1afa48eaf68516eea"
+    },
+    {
+      "path": "revised/cgra_check_timing.rpt",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/reports/cgra_check_timing.rpt",
+      "uncompressed_sha256": "0bb032edb5d570223de3808ca812cf4d0ca1582d4b14cda5b7c6128f76956ec4"
+    },
+    {
+      "path": "revised/cgra_netlist.v.gz",
+      "archive": "cgra_hpca_revised_share_20260729.zip",
+      "member": "cgra_hpca_revised_share_20260729/dc/handoff/cgra_netlist.v",
+      "uncompressed_sha256": "9dc9f07aeac3e54b6082d8bdc99820ae01c64abe0e5f76581bc310e9777b025b"
+    }
+  ],
+  "source_top": "Cgra4x4TemplateRTL",
+  "source_to_revised_netlist_equivalence": "not established",
+  "template_rtl_generator": "not present in supplied archives",
+  "dispatch_in_supplied_source": "New template dispatch waits for the active composite template to finish; cross-template nonblocking dispatch is not implemented in this source."
+}

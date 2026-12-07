@@ -1,0 +1,12 @@
+{
+  "app": "lstm",
+  "uf": "2_2_2_2_2_2_2_2_4_4",
+  "stage": "Full_on",
+  "cycles": 1300,
+  "baseline_cycles": 4160,
+  "speedup": 3.2,
+  "ae": 2.293943422013368,
+  "area": 3418432,
+  "utilization_pct": 67.51923076923076,
+  "raw_utilization_pct": 67.51923076923076
+}

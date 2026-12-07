@@ -1,0 +1,62 @@
+[
+  {
+    "kernel": "fir",
+    "uf": 4,
+    "min_support": 2,
+    "max_iter": 5
+  },
+  {
+    "kernel": "latnrm",
+    "uf": 4,
+    "min_support": 3,
+    "max_iter": 1
+  },
+  {
+    "kernel": "fft",
+    "uf": 2,
+    "min_support": 2,
+    "max_iter": 1
+  },
+  {
+    "kernel": "dtw",
+    "uf": 1,
+    "min_support": 3,
+    "max_iter": 4
+  },
+  {
+    "kernel": "spmv",
+    "uf": 4,
+    "min_support": 3,
+    "max_iter": 4
+  },
+  {
+    "kernel": "conv",
+    "uf": 4,
+    "min_support": 2,
+    "max_iter": 5
+  },
+  {
+    "kernel": "relu",
+    "uf": 1,
+    "min_support": 3,
+    "max_iter": 3
+  },
+  {
+    "kernel": "histogram",
+    "uf": 1,
+    "min_support": 2,
+    "max_iter": 3
+  },
+  {
+    "kernel": "mvt",
+    "uf": 2,
+    "min_support": 3,
+    "max_iter": 8
+  },
+  {
+    "kernel": "gemm",
+    "uf": 2,
+    "min_support": 6,
+    "max_iter": 4
+  }
+]

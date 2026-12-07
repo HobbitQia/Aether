@@ -1,0 +1,260 @@
+#ifndef TASKFLOW_OPS_TD
+#define TASKFLOW_OPS_TD
+
+include "TaskflowDialect/TaskflowDialect.td"
+include "TaskflowDialect/TaskflowTypes.td"
+include "mlir/IR/OpBase.td"
+include "mlir/IR/RegionKindInterface.td"
+include "mlir/Interfaces/ControlFlowInterfaces.td"
+include "mlir/Interfaces/SideEffectInterfaces.td"
+include "mlir/Interfaces/InferTypeOpInterface.td"
+include "mlir/IR/CommonTypeConstraints.td"
+include "mlir/IR/CommonAttrConstraints.td"
+
+//----------------------------------------------------------------------
+// Base Class for all Taskflow operations.
+//----------------------------------------------------------------------
+class TaskflowOpBase<string mnemonic, list<Trait> traits = []> : Op<TaskflowDialect, mnemonic, traits>;
+
+//----------------------------------------------------------------------
+// Task Level Operations.
+//----------------------------------------------------------------------
+
+// Defines a uniform computation task operation within a Taskflow graph.
+def TaskflowTaskOp : TaskflowOpBase<"task", [
+    IsolatedFromAbove,
+    AutomaticAllocationScope,
+    AttrSizedOperandSegments,
+    AttrSizedResultSegments,
+    SingleBlockImplicitTerminator<"TaskflowYieldOp">
+]>{
+  let summary = "Computation task operation within a Taskflow graph.";
+
+  let description = [{
+    Represents a computational task that takes data inputs and produces
+    data outoputs. Tasks are isolated from their surrounding scope and can only
+    communicate through explicit data dependencies.
+
+    Tasks has two types of inputs/outputs:
+    1. Memory dependencies: memrefs that are read or written by the task
+    2. Value dependencies: SSA values from producer tasks
+
+    The `original_read_memrefs` and `original_write_memrefs` attributes record the actural
+    original memrefs that this task accesses,
+    enabling data placement analysis for multi-CGRA mapping.
+
+    Example:
+      // Memory inputs: %mem, Value inputs: %val
+      $out_mem, %out_val = taskflow.task "Task_0"
+        dependency_read_in(%mem : memref<4xi32>)
+        dependency_write_in(%arg5 : memref<?xi32>)
+        value_inputs(%val : i32)
+        [original_read_memrefs(%arg0 : memref<?x8x6xi32>),
+         original_write_memrefs(%arg5 : memref<?xi32>)] {
+      ^bb0(%a0: memref<4xi32>, %a1: memref<?xi32>, %a2: i32):
+        affine.for %i = 0 to 4 {
+          %v = affine.load %a0[%i] : memref<4xi32>
+          %sum = arith.addi %v, %a2 : i32
+          affine.store %sum, %a1[%i] : memref<?xi32>
+        }
+        taskflow.yield reads(%a0 : memref<4xi32>) writes(%a1 : memref<?xi32>) values(%a2 : i32)
+      } : (memref<4xi32>, memref<?xi32>, i32) -> (memref<4xi32>, memref<?xi32>, i32)
+  }];
+
+  let arguments = (ins
+    Variadic<AnyMemRef>:$dependency_read_in,
+    Variadic<AnyMemRef>:$dependency_write_in,
+    Variadic<AnyType>:$value_inputs,
+    StrAttr:$task_name,
+    Variadic<AnyMemRef>:$original_read_memrefs,
+    Variadic<AnyMemRef>:$original_write_memrefs
+  );
+
+  let results = (outs
+    Variadic<AnyMemRef>:$dependency_read_out,
+    Variadic<AnyMemRef>:$dependency_write_out,
+    Variadic<AnyType>:$value_outputs
+  );
+
+  let regions = (region SizedRegion<1>:$body);
+
+  let hasCustomAssemblyFormat = 1;
+}
+
+// Defines the yield operation to terminate a Taskflow task.
+def TaskflowYieldOp : TaskflowOpBase<"yield", [Terminator, Pure, ReturnLike, AttrSizedOperandSegments, ParentOneOf<["TaskflowTaskOp"]>]>{
+  let summary = "Yield operation for Taskflow task";
+  let description = [{
+    Yields values from a task body. The number and types of operands
+    must match the result types of the parent taskflow.task operation.
+    
+    Example:
+      taskflow.task "Task_0" (%arg0, %arg1) {
+        ...
+        taskflow.yield %a0 : memref<4xi32>
+      } : (memref<4xi32>, i32) -> memref<4xi32>
+  }];
+
+  let arguments = (ins
+    Variadic<AnyMemRef>:$read_results,
+    Variadic<AnyMemRef>:$memory_results,
+    Variadic<AnyType>:$value_results);
+
+  let hasCustomAssemblyFormat = 1;
+
+  let builders = [
+    // Default builder for empty yield.
+    OpBuilder<(ins), [{
+    build($_builder, $_state, ValueRange{}, ValueRange{}, ValueRange{});
+    }]>
+  ];
+}
+
+// Defines the data dependency edge operation that carries data dependencies between tasks in a Taskflow graph.
+def TaskflowChannelOp : TaskflowOpBase<"channel", [Pure, SameOperandsAndResultType]>{
+  let summary = "Data dependency edge that carries data dependencies between tasks in a Taskflow graph";
+  let description = [{
+    Represents a data dependency edge between tasks in the taskflow graph.
+    A channel connects a producer task's output to a consumer task's input.
+
+    Channels enforce explicit data dependencies and can be used for:
+    - Producer-consumer relationships
+    - Read-after-write (RAW) dependencies
+    - Write-after-read (WAR) dependencies
+    - Write-after-write (WAW) dependencies
+
+    Example:
+      %0 = taskflow.task "producer_task" (...) { ... } : (...) -> memref<4xi32>
+      %1 = taskflow.channel %0 : memref<4xi32>
+      %2 = taskflow.task "consumer_task" (%1, ...) { ... } : (memref<4xi32>, ...) -> ...
+  }];
+
+  let arguments = (ins AnyType:$source);
+  let results = (outs AnyType:$target);
+
+  let assemblyFormat = [{
+    $source attr-dict `:` type($source) `->` type($target)
+  }];
+}
+
+//----------------------------------------------------------------------
+// Intra-Task Operations.
+//----------------------------------------------------------------------
+// Counter operation representing loop iteration control within a Taskflow task.
+def TaskflowCounterOp : TaskflowOpBase<"counter", []>{
+  let summary = "Loop counter operation with hardware counter semantics";
+
+  let description = [{
+    Represents a loop counter that generates iteration indices.
+    The hardware counter produces a predicated index value.
+
+    Counter classification:
+    - "root": Top-level counter with no parent (drives entire loop nest)
+    - "relay": Intermediate counter with both parent and child counters
+    - "leaf": Innermost counter with no child counters (maps to CGRA tile array)
+
+    Example:
+      // Root counter
+      %i = taskflow.counter {
+        lower_bound = 0 : index,
+        upper_bound = 16 : index,
+        step = 1 : index,
+        counter_type = "root"
+      } : index
+      // Leaf counter
+      %j = taskflow.counter parent(%i) {
+        lower_bound = 0 : index,
+        upper_bound = 8 : index,
+        step = 1 : index,
+        counter_type = "leaf"
+      } : index
+  }];
+
+  let arguments = (ins
+    Optional<AnyType>:$parent_index,
+    IndexAttr:$lower_bound,
+    IndexAttr:$upper_bound,
+    IndexAttr:$step,
+    OptionalAttr<StrAttr>:$counter_type,
+    OptionalAttr<I32Attr>:$counter_id
+  );
+
+  let results = (outs AnyType:$counter_index);
+
+  let assemblyFormat = [{
+    (`parent` `(` $parent_index^ `:` type($parent_index) `)`)?
+    attr-dict-with-keyword
+    `:` type($counter_index)
+  }];
+}
+
+def TaskflowHyperblockOp : TaskflowOpBase<"hyperblock",[
+  AutomaticAllocationScope,
+  AttrSizedOperandSegments,
+  SingleBlockImplicitTerminator<"TaskflowHyperblockYieldOp">
+]>{
+  let summary = "Hyperblock operation containing loop body computation";
+
+  let description = [{
+    Represents the loop body computation as a hyperblock controlled by taskflow.counter operation.
+    The hyperblock takes the counter indices as input to trigger its execution.
+
+    If the hyperblock has a return value, it must return the final value produced by the hyperblock (i.e., from the last iteration).
+
+    Example:
+      %result = taskflow.hyperblock indices(%i : index), iter_args(%init_val : i32) {
+        ^bb0(%idx: index, %arg: i32):
+          // Loop body computation using %idx and %arg
+          ...
+          taskflow.hyperblock.yield %output : i32
+      } -> i32
+  }];
+
+  let arguments = (ins
+    Variadic<AnyType>:$indices,
+    Variadic<AnyType>:$iter_args
+  );
+
+  let results = (outs
+    Variadic<AnyType>:$outputs
+  );
+
+  let regions = (region SizedRegion<1>:$body);
+
+  // let assemblyFormat = [{
+  //   (`indices` `(` $indices^ `:` type($indices) `)`)?
+  //   attr-dict-with-keyword
+  //   $body
+  //   `->` `(` type($outputs) `)`
+  // }];
+}
+
+def TaskflowHyperblockYieldOp : TaskflowOpBase<"hyperblock.yield", [
+  Terminator,
+  Pure,
+  ReturnLike,
+  AttrSizedOperandSegments,
+  ParentOneOf<["TaskflowHyperblockOp"]>
+]>{
+  let summary = "Yield operation for Taskflow hyperblock";
+
+  let description = [{
+    Terminates the hyperblock body.
+  }];
+
+  let arguments = (ins
+    Variadic<AnyType>:$iter_args_next,
+    Variadic<AnyType>:$results);
+
+  let assemblyFormat = [{
+    (`iter_args_next` `(` $iter_args_next^ `:` type($iter_args_next) `)`)?
+    (`results` `(` $results^ `:` type($results) `)`)?
+    attr-dict
+  }];
+
+  let builders = [
+    OpBuilder<(ins), [{build($_builder, $_state, ValueRange{}, ValueRange{});}]>
+  ];
+}
+
+#endif // TASKFLOW_OPS_TD

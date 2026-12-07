@@ -1,0 +1,13 @@
+.git
+build
+results
+docker-results
+__pycache__
+**/__pycache__
+**/*.pyc
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.log
+*.aux

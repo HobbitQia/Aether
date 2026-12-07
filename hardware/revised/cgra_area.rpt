@@ -1,0 +1,34 @@
+ 
+****************************************
+Report : area
+Design : Cgra4x4TemplateRTL
+Version: L-2016.03-SP1
+Date   : Tue Jul 28 20:45:02 2026
+****************************************
+
+Library(s) Used:
+
+    asap7sc7p5t_AO_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_AO_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_OA_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_OA_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_INVBUF_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_INVBUF_RVT_TT_ccs_220122.db)
+    asap7sc7p5t_SEQ_RVT_TT_ccs_220123 (File: /workspace/codes/libs/asap7sc7p5t_SEQ_RVT_TT_ccs_220123.db)
+
+Number of ports:                        78465
+Number of nets:                        728454
+Number of cells:                       679456
+Number of combinational cells:         529215
+Number of sequential cells:            150168
+Number of macros/black boxes:               0
+Number of buf/inv:                      70621
+Number of references:                     176
+
+Combinational area:              40213.127274
+Buf/Inv area:                     3230.067815
+Noncombinational area:           43795.518984
+Macro/Black Box area:                0.000000
+Net Interconnect area:      undefined  (No wire load specified)
+
+Total cell area:                 84008.646258
+Total area:                 undefined
+1

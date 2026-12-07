@@ -1,0 +1,6 @@
+bin/clang14/root/usr/lib/llvm-14/lib/libclang-cpp.so.14 filter=lfs diff=lfs merge=lfs -text
+data/figure12/cgra.def.gz filter=lfs diff=lfs merge=lfs -text
+bin/application-opt filter=lfs diff=lfs merge=lfs -text
+bin/kernel-opt filter=lfs diff=lfs merge=lfs -text
+bin/mlir-translate filter=lfs diff=lfs merge=lfs -text
+bin/clang14/root/usr/lib/x86_64-linux-gnu/libLLVM-14.so.1 filter=lfs diff=lfs merge=lfs -text

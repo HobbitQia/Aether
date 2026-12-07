@@ -1,0 +1,56 @@
+Information: Propagating switching activity (low effort zero delay simulation). (PWR-6)
+Warning: Design has unannotated primary inputs. (PWR-414)
+Warning: Design has unannotated sequential cell outputs. (PWR-415)
+ 
+****************************************
+Report : power
+        -analysis_effort low
+Design : Cgra4x4TemplateRTL
+Version: L-2016.03-SP1
+Date   : Tue Jul 28 20:45:28 2026
+****************************************
+
+
+Library(s) Used:
+
+    asap7sc7p5t_AO_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_AO_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_OA_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_OA_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_INVBUF_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_INVBUF_RVT_TT_ccs_220122.db)
+    asap7sc7p5t_SEQ_RVT_TT_ccs_220123 (File: /workspace/codes/libs/asap7sc7p5t_SEQ_RVT_TT_ccs_220123.db)
+
+
+Operating Conditions: PVT_0P7V_25C   Library: asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120
+Wire Load Model Mode: top
+
+
+Global Operating Voltage = 0.7  
+Power-specific unit information :
+    Voltage Units = 1V
+    Capacitance Units = 1.000000ff
+    Time Units = 1ps
+    Dynamic Power Units = 1mW    (derived from V,C,T units)
+    Leakage Power Units = 1pW
+
+
+  Cell Internal Power  = 145.7124 mW  (100%)
+  Net Switching Power  = 462.7813 uW    (0%)
+                         ---------
+Total Dynamic Power    = 146.1752 mW  (100%)
+
+Cell Leakage Power     =  59.7362 uW
+
+
+                 Internal         Switching           Leakage            Total
+Power Group      Power            Power               Power              Power   (   %    )  Attrs
+--------------------------------------------------------------------------------------------------
+io_pad             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+memory             0.0000            0.0000            0.0000            0.0000  (   0.00%)
+black_box          0.0000            0.0000            0.0000            0.0000  (   0.00%)
+clock_network      0.0000            0.0000            0.0000            0.0000  (   0.00%)
+register         145.6677        9.4860e-03        3.1950e+07          145.7095  (  99.61%)
+sequential         0.0000            0.0000            0.0000            0.0000  (   0.00%)
+combinational  9.6584e-02            0.4533        2.7786e+07            0.5775  (   0.39%)
+--------------------------------------------------------------------------------------------------
+Total            145.7643 mW         0.4628 mW     5.9736e+07 pW       146.2870 mW
+1

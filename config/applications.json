@@ -1,0 +1,51 @@
+[
+  {
+    "app": "harris",
+    "uf": 1,
+    "max_iter": 4,
+    "min_support": 2,
+    "max_res_mii": 10,
+    "max_fanout": 32
+  },
+  {
+    "app": "resnet",
+    "uf": 8,
+    "max_iter": 3,
+    "min_support": 5,
+    "max_fanout": 32
+  },
+  {
+    "app": "lstm",
+    "uf_vector": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4,
+      4
+    ],
+    "max_iter": 3,
+    "min_support": 2,
+    "max_fanout": 32
+  },
+  {
+    "app": "llama",
+    "uf_vector": [
+      8,
+      4,
+      4,
+      8,
+      4,
+      4,
+      1,
+      8
+    ],
+    "max_iter": 3,
+    "min_support": 2,
+    "max_fanout": 32
+  }
+]

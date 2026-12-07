@@ -1,0 +1,12 @@
+{
+  "app": "harris",
+  "uf": 1,
+  "stage": "DFG",
+  "cycles": 104460,
+  "baseline_cycles": 118616,
+  "speedup": 1.1355159869806624,
+  "ae": 0.4008439376353736,
+  "area": 6941888,
+  "utilization_pct": 42.99444763545855,
+  "raw_utilization_pct": 42.99444763545855
+}

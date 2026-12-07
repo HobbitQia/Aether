@@ -1,0 +1,4 @@
+metric,rebuttal_aether,rebuttal_dsagen,dsagen_over_aether,current_aether,projected_dsagen,evidence_status
+speedup,2.25,2.2,0.9777777777777779,1.9918054809242343,1.947543136903696,proportional_estimate
+ae,1.87,2.05,1.0962566844919786,1.3141984510521991,1.4406988367149776,proportional_estimate
+utilization_pct,68.8,41.4,0.6017441860465116,67.17490596453518,40.422109112380184,proportional_estimate

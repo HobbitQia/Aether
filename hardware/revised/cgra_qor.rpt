@@ -1,0 +1,85 @@
+Information: Updating design information... (UID-85)
+Warning: Design 'Cgra4x4TemplateRTL' contains 2 high-fanout nets. A fanout number of 1000 will be used for delay calculations involving these nets. (TIM-134)
+ 
+****************************************
+Report : qor
+Design : Cgra4x4TemplateRTL
+Version: L-2016.03-SP1
+Date   : Tue Jul 28 20:45:01 2026
+****************************************
+
+
+  Timing Path Group 'sys_clk'
+  -----------------------------------
+  Levels of Logic:              20.00
+  Critical Path Length:       1228.12
+  Critical Path Slack:           0.02
+  Critical Path Clk Period:   1250.00
+  Total Negative Slack:          0.00
+  No. of Violating Paths:        0.00
+  Worst Hold Violation:          0.00
+  Total Hold Violation:          0.00
+  No. of Hold Violations:        0.00
+  -----------------------------------
+
+
+  Cell Count
+  -----------------------------------
+  Hierarchical Cell Count:         73
+  Hierarchical Port Count:      77610
+  Leaf Cell Count:             679383
+  Buf/Inv Cell Count:           70621
+  Buf Cell Count:                2373
+  Inv Cell Count:               68248
+  CT Buf/Inv Cell Count:            0
+  Combinational Cell Count:    529215
+  Sequential Cell Count:       150168
+  Macro Count:                      0
+  -----------------------------------
+
+
+  Area
+  -----------------------------------
+  Combinational Area:    40213.127274
+  Noncombinational Area: 43795.518984
+  Buf/Inv Area:           3230.067815
+  Total Buffer Area:           205.71
+  Total Inverter Area:        3024.36
+  Macro/Black Box Area:      0.000000
+  Net Area:                  0.000000
+  -----------------------------------
+  Cell Area:             84008.646258
+  Design Area:           84008.646258
+
+
+  Design Rules
+  -----------------------------------
+  Total Number of Nets:        681089
+  Nets With Violations:             3
+  Max Trans Violations:             2
+  Max Cap Violations:               1
+  -----------------------------------
+
+
+  Hostname: lizhen
+
+  Compile CPU Statistics
+  -----------------------------------------
+  Resource Sharing:                  250.05
+  Logic Optimization:               3718.11
+  Mapping Optimization:             3332.86
+  -----------------------------------------
+  Overall Compile Time:             9344.20
+  Overall Compile Wall Clock Time:  4627.43
+
+  --------------------------------------------------------------------
+
+  Design  WNS: 0.00  TNS: 0.00  Number of Violating Paths: 0
+
+
+  Design (Hold)  WNS: 0.00  TNS: 0.00  Number of Violating Paths: 0
+
+  --------------------------------------------------------------------
+
+
+1

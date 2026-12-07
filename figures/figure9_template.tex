@@ -1,0 +1,121 @@
+
+\definecolor{clrDFGonly}{HTML}{A8D8EA}  % DFG-only
+\definecolor{clrDFGFU}{HTML}{72BCD5}   % DFG+FU
+\definecolor{clrFull}{HTML}{F08A48}    % Full
+
+\begin{tikzpicture}
+\pgfplotsset{sqlegend/.style={legend image code/.code={%
+    \draw[#1] (0cm,-0.1cm) rectangle (0.2cm,0.1cm);}}}
+
+\begin{axis}[
+    name=mainax,
+    width=0.90\columnwidth,
+    height=4.0cm,
+    xmin=0.55, xmax=4.45,
+    ymin=0, ymax=4,
+    xtick={1,2,3,4},
+    xticklabels={Harris,ResNet,LSTM,LLaMA},
+    x tick label style={font=\footnotesize},
+    ylabel={Normalized Speedup\\ / AE},
+    ylabel style={font=\footnotesize, align=center, at={(axis description cs:-0.06,0.5)}},
+    y tick label style={font=\footnotesize},
+    ytick={0,1,2,3,4},
+    extra y ticks={1.0},
+    extra y tick style={grid=major, grid style={black, dashed, line width=0.6pt}},
+    extra y tick labels={},
+    ymajorgrids=true,
+    xmajorgrids=false,
+    major grid style={line width=0.2pt, draw=gray!30},
+    axis line style={black!70},
+    tick style={black!70},
+    tick align=outside,
+    enlarge x limits=0,
+    clip=false,
+]
+\addplot[ybar, bar width=3.2pt, bar shift=-12.5pt, fill=clrDFGonly, draw=black, sqlegend] coordinates {
+    (1,1.14) (2,2.67) (3,2.00) (4,2.51)};
+\addplot[ybar, bar width=3.2pt, bar shift=-7.5pt, fill=clrDFGonly, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}, sqlegend] coordinates {
+    (1,0.40) (2,2.11) (3,1.08) (4,1.69)};
+\addplot[ybar, bar width=3.2pt, bar shift=-2.5pt, fill=clrDFGFU, draw=black, sqlegend] coordinates {
+    (1,1.14) (2,2.67) (3,2.00) (4,2.51)};
+\addplot[ybar, bar width=3.2pt, bar shift=2.5pt, fill=clrDFGFU, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}, sqlegend] coordinates {
+    (1,0.82) (2,2.30) (3,1.67) (4,2.08)};
+\addplot[ybar, bar width=3.2pt, bar shift=7.5pt, fill=clrFull, draw=black, sqlegend] coordinates {
+    (1,1.99) (2,2.67) (3,3.20) (4,3.07)};
+\addplot[ybar, bar width=3.2pt, bar shift=12.5pt, fill=clrFull, draw=black,
+    postaction={pattern=north east lines, pattern color=black!70}, sqlegend] coordinates {
+    (1,1.31) (2,2.30) (3,2.29) (4,2.55)};
+
+
+\draw[black, semithick]
+    ([xshift=-10pt] axis cs:1, 1.720) -- ([xshift=0pt] axis cs:1, 1.720) --
+    ([xshift=10pt] axis cs:1, 2.687);
+
+\draw[black, semithick]
+    ([xshift=-10pt] axis cs:2, 2.375) -- ([xshift=0pt] axis cs:2, 2.375) --
+    ([xshift=10pt] axis cs:2, 2.375);
+
+\draw[black, semithick]
+    ([xshift=-10pt] axis cs:3, 1.875) -- ([xshift=0pt] axis cs:3, 1.875) --
+    ([xshift=10pt] axis cs:3, 2.701);
+
+\draw[black, semithick]
+    ([xshift=-10pt] axis cs:4, 2.236) -- ([xshift=0pt] axis cs:4, 2.236) --
+    ([xshift=10pt] axis cs:4, 2.698);
+\tikzset{utilnode/.style={circle, inner sep=0pt, minimum size=4pt, draw=black, line width=0.4pt}}
+\node[utilnode, fill=clrDFGonly] at ([xshift=-10pt] axis cs:1, 1.720) {};
+\node[utilnode, fill=clrDFGonly] at ([xshift=-10pt] axis cs:2, 2.375) {};
+\node[utilnode, fill=clrDFGonly] at ([xshift=-10pt] axis cs:3, 1.875) {};
+\node[utilnode, fill=clrDFGonly] at ([xshift=-10pt] axis cs:4, 2.236) {};
+\node[utilnode, fill=clrDFGFU] at ([xshift=0pt] axis cs:1, 1.720) {};
+\node[utilnode, fill=clrDFGFU] at ([xshift=0pt] axis cs:2, 2.375) {};
+\node[utilnode, fill=clrDFGFU] at ([xshift=0pt] axis cs:3, 1.875) {};
+\node[utilnode, fill=clrDFGFU] at ([xshift=0pt] axis cs:4, 2.236) {};
+\node[utilnode, fill=clrFull] at ([xshift=10pt] axis cs:1, 2.687) {};
+\node[utilnode, fill=clrFull] at ([xshift=10pt] axis cs:2, 2.375) {};
+\node[utilnode, fill=clrFull] at ([xshift=10pt] axis cs:3, 2.701) {};
+\node[utilnode, fill=clrFull] at ([xshift=10pt] axis cs:4, 2.698) {};
+\node[font=\footnotesize\bfseries, anchor=south, text=clrFull!90!black]
+    at ([xshift=10pt, yshift=3pt] axis cs:1, 2.687) {67.2\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clrFull!90!black]
+    at ([xshift=10pt, yshift=3pt] axis cs:2, 2.667) {59.4\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clrFull!90!black]
+    at ([xshift=10pt, yshift=3pt] axis cs:3, 3.200) {67.5\%};
+\node[font=\footnotesize\bfseries, anchor=south, text=clrFull!90!black]
+    at ([xshift=3pt, yshift=3pt] axis cs:4, 3.070) {67.4\%};
+\end{axis}
+\begin{axis}[
+    width=0.90\columnwidth,
+    height=4.0cm,
+    xmin=0.55, xmax=4.45,
+    ymin=0, ymax=4,
+    xtick=\empty,
+    axis x line=none,
+    axis y line*=right,
+    ylabel={Tile Utilization (\%)},
+    ylabel style={font=\footnotesize},
+    y tick label style={font=\footnotesize, xshift=2pt},
+    ytick={0,1,2,3,4},
+    yticklabels={0,25,50,75,100},
+    tick style={black!70},
+    axis line style={black!70},
+    enlarge x limits=0,
+    clip=false,
+]
+\end{axis}
+\node[anchor=south,inner sep=0pt,yshift=4pt] at (mainax.north) {%
+\begin{tikzpicture}[x=1pt,y=1pt,every node/.style={font=\footnotesize,anchor=west,inner sep=0pt},line width=0.4pt]
+  \draw[gray!50] (0,-5) rectangle (184,5);
+  \foreach \legendX/\legendStage/\legendColor in {0/DFG/clrDFGonly,62/+FU/clrDFGFU,124/Full/clrFull} {
+    \filldraw[fill=\legendColor] (\legendX+4,-3) rectangle (\legendX+10,3);
+    \filldraw[fill=\legendColor,postaction={pattern=north east lines,pattern color=black!70}]
+      (\legendX+13,-3) rectangle (\legendX+19,3);
+    \draw (\legendX+22,0)--(\legendX+32,0);
+    \filldraw[fill=\legendColor] (\legendX+27,0) circle (1.7);
+    \node at (\legendX+35,0) {\legendStage};
+  }
+\end{tikzpicture}%
+};
+\end{tikzpicture}
