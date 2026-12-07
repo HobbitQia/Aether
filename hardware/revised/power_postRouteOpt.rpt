@@ -1,0 +1,181 @@
+Using Power View WC_VIEW
+.
+Load RC corner of view WC_VIEW
+
+Begin Power Analysis
+
+             0V	    VSS
+          0.77V	    VDD
+
+Begin Processing Timing Library for Power Calculation
+
+Begin Processing Timing Library for Power Calculation
+
+
+
+Begin Processing Power Net/Grid for Power Calculation
+
+Ended Processing Power Net/Grid for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=16664.18MB/20867.10MB/17850.99MB)
+
+Begin Processing Timing Window Data for Power Calculation
+
+sys_clk(800MHz) CK: assigning clock sys_clk to net clk_0_
+Ended Processing Timing Window Data for Power Calculation: (cpu=0:00:02, real=0:00:02, mem(process/total/peak)=16664.18MB/20867.10MB/17850.99MB)
+
+Begin Processing User Attributes
+
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=16664.18MB/20867.10MB/17850.99MB)
+
+Begin Processing Signal Activity
+
+
+Starting Activity Propagation
+2026-Jul-28 19:18:30 (2026-Jul-29 05:18:30 GMT)
+2026-Jul-28 19:18:35 (2026-Jul-29 05:18:35 GMT): 10%
+2026-Jul-28 19:18:37 (2026-Jul-29 05:18:37 GMT): 20%
+
+Finished Activity Propagation
+2026-Jul-28 19:18:45 (2026-Jul-29 05:18:45 GMT)
+Ended Processing Signal Activity: (cpu=0:00:16, real=0:00:16, mem(process/total/peak)=16709.45MB/20898.42MB/17850.99MB)
+
+Begin Power Computation
+
+      ----------------------------------------------------------
+      # of cell(s) missing both power/leakage table: 0
+      # of cell(s) missing power table: 2
+      # of cell(s) missing leakage table: 0
+      # of MSMV cell(s) missing power_level: 0
+      ----------------------------------------------------------
+CellName                                  Missing Table(s)
+TIEHIx1_ASAP7_75t_R                       internal power, 
+TIELOx1_ASAP7_75t_R                       internal power, 
+
+
+
+Starting Calculating power
+2026-Jul-28 19:18:45 (2026-Jul-29 05:18:45 GMT)
+2026-Jul-28 19:18:54 (2026-Jul-29 05:18:54 GMT): 10%
+2026-Jul-28 19:18:55 (2026-Jul-29 05:18:55 GMT): 20%
+2026-Jul-28 19:18:55 (2026-Jul-29 05:18:55 GMT): 30%
+2026-Jul-28 19:18:55 (2026-Jul-29 05:18:55 GMT): 40%
+2026-Jul-28 19:18:56 (2026-Jul-29 05:18:56 GMT): 50%
+2026-Jul-28 19:18:56 (2026-Jul-29 05:18:56 GMT): 60%
+2026-Jul-28 19:18:56 (2026-Jul-29 05:18:56 GMT): 70%
+2026-Jul-28 19:18:56 (2026-Jul-29 05:18:56 GMT): 80%
+2026-Jul-28 19:18:57 (2026-Jul-29 05:18:57 GMT): 90%
+
+Finished Calculating power
+2026-Jul-28 19:18:57 (2026-Jul-29 05:18:57 GMT)
+Ended Power Computation: (cpu=0:00:32, real=0:00:11, mem(process/total/peak)=17055.79MB/21231.01MB/17850.99MB)
+
+Begin Processing User Attributes
+
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=17055.79MB/21231.01MB/17850.99MB)
+
+Ended Power Analysis: (cpu=0:00:55, real=0:00:34, mem(process/total/peak)=17055.79MB/21231.01MB/17850.99MB)
+
+Begin Boundary Leakage Calculation
+Ended Boundary Leakage Calculation: (cpu=0:00:00, real=0:00:00,
+mem(process/total/peak)=17055.79MB/21231.01MB/17850.99MB)
+Begin Static Power Report Generation
+*----------------------------------------------------------------------------------------
+*	Innovus 20.10-p004_1 (64bit) 05/07/2020 20:02 (Linux 2.6.32-431.11.2.el6.x86_64)
+*	
+*
+* 	Date & Time:	2026-Jul-28 19:18:57 (2026-Jul-29 05:18:57 GMT)
+*
+*----------------------------------------------------------------------------------------
+*
+*	Design: Cgra4x4TemplateRTL
+*
+*	Parasitic Files used:
+*
+*       Dynamic View: WC_VIEW
+*
+*       Leakage View: WC_VIEW
+*
+*       User-Defined Activity : N.A.
+*
+*       Activity File: N.A.
+*
+*       Hierarchical Global Activity: N.A.
+*
+*       Global Activity: N.A.
+*
+*       Sequential Element Activity: 0.200000
+*
+*       Primary Input Activity: 0.200000
+*
+*       Default icg ratio: N.A.
+*
+*       Global Comb ClockGate Ratio: N.A.
+*
+*	Power Units = 1mW
+*
+*	Time Units = 1e-12 secs
+*
+*       report_power
+*
+-----------------------------------------------------------------------------------------
+*
+
+
+
+Total Power
+-----------------------------------------------------------------------------------------
+Total Internal Power:      230.81668550 	   66.9335%
+Total Switching Power:     113.97285423 	   33.0505%
+Total Leakage Power:         0.05527754 	    0.0160%
+Total Power:               344.84481996
+-----------------------------------------------------------------------------------------
+
+
+Group                           Internal   Switching     Leakage       Total  Percentage 
+                                Power      Power         Power         Power  (%)        
+-----------------------------------------------------------------------------------------
+Sequential                         202.4       9.686     0.02261       212.1        61.5
+Macro                                  0           0           0           0           0
+IO                                     0           0   4.211e-09   4.211e-09   1.221e-09
+Combinational                      15.55       55.38     0.03157       70.96       20.58
+Clock (Combinational)              12.89       48.91    0.001101        61.8       17.92
+Clock (Sequential)                     0           0           0           0           0
+-----------------------------------------------------------------------------------------
+Total                              230.8         114     0.05528       344.8         100
+-----------------------------------------------------------------------------------------
+
+
+Rail                  Voltage   Internal   Switching     Leakage       Total  Percentage 
+                                Power      Power         Power         Power  (%)        
+-----------------------------------------------------------------------------------------
+VDD                      0.77      230.8         114     0.05528       344.8         100
+
+
+Clock                           Internal   Switching     Leakage       Total  Percentage 
+                                Power      Power         Power         Power  (%)        
+-----------------------------------------------------------------------------------------
+sys_clk                            12.89       48.91    0.001101        61.8       17.92
+-----------------------------------------------------------------------------------------
+Total                              12.89       48.91    0.001101        61.8       17.92
+-----------------------------------------------------------------------------------------
+Clock: sys_clk
+Clock Period: 0.001250 usec 
+Clock Toggle Rate:  1600.0000 Mhz 
+Clock Static Probability:  0.5000
+  
+ 
+ 
+-----------------------------------------------------------------------------------------
+*	Power Distribution Summary: 
+*              Highest Average Power:       CTS_ccl_a_buf_00742 (BUFx24_ASAP7_75t_R):          0.04273
+*              Highest Leakage Power:    FE_USKC102828_CTS_1017 (BUFx24_ASAP7_75t_R):        9.133e-07
+*                Total Cap:      1.55946e-09 F
+*                Total instances in design: 713980
+*                Total instances in design with no power:     0
+*                Total instances in design with no activty:     0
+
+*                Total Fillers and Decap:     0
+-----------------------------------------------------------------------------------------
+ 
+Ended Static Power Report Generation: (cpu=0:00:03, real=0:00:04,
+mem(process/total/peak)=17282.47MB/21463.55MB/17850.99MB)
+

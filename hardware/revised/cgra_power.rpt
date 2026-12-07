@@ -13,11 +13,11 @@ Date   : Tue Jul 28 20:45:28 2026
 
 Library(s) Used:
 
-    asap7sc7p5t_AO_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_AO_RVT_TT_ccs_211120.db)
-    asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120.db)
-    asap7sc7p5t_OA_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_OA_RVT_TT_ccs_211120.db)
-    asap7sc7p5t_INVBUF_RVT_TT_ccs_211120 (File: /workspace/codes/libs/asap7sc7p5t_INVBUF_RVT_TT_ccs_220122.db)
-    asap7sc7p5t_SEQ_RVT_TT_ccs_220123 (File: /workspace/codes/libs/asap7sc7p5t_SEQ_RVT_TT_ccs_220123.db)
+    asap7sc7p5t_AO_RVT_TT_ccs_211120 (File: <ASAP7_LIB_DIR>/asap7sc7p5t_AO_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120 (File: <ASAP7_LIB_DIR>/asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_OA_RVT_TT_ccs_211120 (File: <ASAP7_LIB_DIR>/asap7sc7p5t_OA_RVT_TT_ccs_211120.db)
+    asap7sc7p5t_INVBUF_RVT_TT_ccs_211120 (File: <ASAP7_LIB_DIR>/asap7sc7p5t_INVBUF_RVT_TT_ccs_220122.db)
+    asap7sc7p5t_SEQ_RVT_TT_ccs_220123 (File: <ASAP7_LIB_DIR>/asap7sc7p5t_SEQ_RVT_TT_ccs_220123.db)
 
 
 Operating Conditions: PVT_0P7V_25C   Library: asap7sc7p5t_SIMPLE_RVT_TT_ccs_211120

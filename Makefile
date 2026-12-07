@@ -20,8 +20,8 @@ applications:
 	$(PYTHON) scripts/plot.py --tables $(RUN)/applications/tables --output $(RUN)/figures --figures 8 9
 
 figure12:
-	$(PYTHON) scripts/recount.py --figures 12
-	$(PYTHON) scripts/plot.py --figures 12
+	$(PYTHON) scripts/recount.py --figures 12 --output $(RUN)/layout
+	$(PYTHON) scripts/plot.py --figures 12 --output $(RUN)/figures
 
 reproduce: figure7 applications figure12
 

@@ -71,8 +71,6 @@ def main():
         if args.action == 'reproduce':
             execute(['make','check'],'check')
             execute(['make','reproduce',f'RUN=results/{tag}',f'JOBS={jobs}',f'TIMEOUT={timeout}'],'reproduce')
-            # All four deliverable PDFs are collected together for reviewers.
-            shutil.copy2(results/'figures/figure12.pdf',run/'figures/figure12.pdf')
         else:
             execute(['make',args.action],args.action)
         metadata['status']='passed'
