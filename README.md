@@ -115,7 +115,7 @@ Full reproduction automatically runs the following checks:
 | `recount.py` | Recomputes kernel and application-stage metrics for comparison with `reference/figure7.csv` and `reference/figure9.csv`. The comparison uses an absolute tolerance of `1e-8`. Figure 8 Aether results use the same Full mappings as Figure 9. |
 | `check_schedule.py` | Independently checks template bindings, occupancy modulo II, template mutual exclusion and at most one input event and one output event per PE per cycle. |
 | `check_applications.py` | Checks schedules for every application and fusion stage. For Harris, LSTM and LLaMA, executes task IR before and after fusion with eight seeds (0 to 7). All argument buffers are compared with independent reference implementations. For ResNet, verifies that fusion leaves the IR byte-identical. |
-| `check_hardware.py` | Recomputes Table II top-level areas and shares from archived area reports plus the cited SPM input. Cross-checks Section VI-F power and clock frequency against the postRouteOpt reports. |
+| `check_hardware.py` | Recomputes Table II areas and shares, including tile categories, from archived area reports and DEF cell instances plus the cited SPM input. Cross-checks Section VI-F power and clock frequency against the postRouteOpt reports. |
 
 A successful full run exits with code 0 and produces the following files. Here `RUN` is `results/run1` for the local example or `docker-results/run1` for Docker.
 
@@ -148,9 +148,9 @@ Key paper comparisons, computed from unrounded arithmetic means:
 | Figure 9 +FU / DFG AE | 1.30× | `applications/tables/figure9.csv` |
 | Figure 9 Full / +FU speedup | 1.31× | `applications/tables/figure9.csv` |
 
-The hardware checks reproduce Table II's tile area of **50292.6 µm²**, controller area of **37134.4 µm²**, total area of **89694.0 µm²** including the cited SPM, and their top-level shares. They also verify Section VI-F's power of **344.8 mW** at **800 MHz** against archived reports. Results are written to `RUN/layout/table2.csv` and `RUN/layout/hardware.json`. Figure 12 exports the saved layout. The [hardware numerical checks](hardware/README.md#numerical-checks) describe the evidence and coverage, including the tile-internal percentages that are not independently verified. This workflow uses archived results without rerunning synthesis or place-and-route.
+The hardware checks reproduce Table II's tile area of **50292.6 µm²**, controller area of **37134.4 µm²**, total area of **89694.0 µm²** including the cited SPM, and all component shares. They also verify Section VI-F's power of **344.8 mW** at **800 MHz** against archived reports. Results are written to `RUN/layout/table2.csv`, `RUN/layout/tile_breakdown.csv` and `RUN/layout/hardware.json`. Figure 12 exports the saved layout. The [hardware numerical checks](hardware/README.md#numerical-checks) describe the source reports and tile classification rules. This workflow uses archived results without rerunning synthesis or place-and-route.
 
-Experiment settings are recorded in `config/figure7.json` and `config/applications.json`, and fresh results are checked against `reference/`. Figures 8 and 9 share the same Full application results.
+Experiment settings are recorded in `config/figure7.json` and `config/applications.json`, and fresh results are checked against `reference/`. Application unroll factors, mining parameters and fusion limits are read from `config/applications.json`. Figures 8 and 9 share the same Full application results.
 
 ## Evaluation details
 

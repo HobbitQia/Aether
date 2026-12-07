@@ -6,6 +6,7 @@ lowering to Neura dataflow. Unsupported operations fail explicitly. Function
 arguments have distinct buffers; aliasing and RTL execution are outside scope.
 """
 import argparse
+from common import require
 import itertools
 import json
 from pathlib import Path
@@ -30,7 +31,7 @@ def parse(text):
         if line.endswith("{"):
             stack.append(current)
             current = node["body"]
-    assert not stack
+    require(not stack, 'not stack')
     return root
 
 
@@ -47,7 +48,7 @@ def clause(line, key):
 
 
 def block_args(body):
-    assert body[0]["line"].startswith("^bb0(")
+    require(body[0]["line"].startswith("^bb0("), 'body[0]["line"].startswith("^bb0(")')
     return re.findall(r"(%\w+):", body[0]["line"])
 
 
@@ -56,10 +57,10 @@ class Buffer:
         self.shape, self.values = shape, values
 
     def offset(self, indices):
-        assert len(indices) == len(self.shape)
+        require(len(indices) == len(self.shape), 'len(indices) == len(self.shape)')
         result = 0
         for i, size in zip(indices, self.shape):
-            assert 0 <= i < size, (i, size, "out of bounds")
+            require(0 <= i < size, (i, size, "out of bounds"))
             result = result * size + i
         return result
 
@@ -84,19 +85,19 @@ def execute(nodes, env, counters=None):
         if "taskflow.task @" in op:
             values = [env[k] for key in ["dependency_read_in", "dependency_write_in", "value_inputs"] for k in clause(op, key)]
             args = block_args(body)
-            assert len(args) == len(values)
+            require(len(args) == len(values), 'len(args) == len(values)')
             local = dict(env, **dict(zip(args, values)))
             returned = execute(body, local)
-            assert len(returned) == len(result_names)
+            require(len(returned) == len(result_names), 'len(returned) == len(result_names)')
             env.update(zip(result_names, returned))
         elif op.startswith("taskflow.counter"):
             pass  # The corresponding Neura counter is evaluated in its kernel.
         elif op.startswith("neura.kernel"):
             values = [env[k] for k in clause(op, "inputs")]
             args = block_args(body)
-            assert len(args) == len(values)
+            require(len(args) == len(values), 'len(args) == len(values)')
             attrs = [constant_attrs(n["line"]) for n in body if " = neura.counter " in n["line"]]
-            assert len({a["counter_id"] for a in attrs}) == len(attrs)
+            require(len({a["counter_id"] for a in attrs}) == len(attrs), 'len({a["counter_id"] for a in attrs}) == len(attrs)')
             for indices in itertools.product(*(range(a["lower_bound"], a["upper_bound"], a["step"]) for a in attrs)):
                 local = dict(env, **dict(zip(args, values)))
                 execute(body, local, dict(zip([a["counter_id"] for a in attrs], indices)))
@@ -113,7 +114,7 @@ def execute(nodes, env, counters=None):
             elif op.startswith("arith.subi"):
                 value = a - b
             else:
-                assert b != 0
+                require(b != 0, 'b != 0')
                 value = (abs(a) // abs(b)) * (-1 if (a < 0) != (b < 0) else 1)
             if op.endswith(": i32"):
                 value = (value + 2**31) % 2**32 - 2**31
@@ -138,10 +139,10 @@ def execute(nodes, env, counters=None):
 def run(path, seed):
     module = parse(path.read_text())[0]
     functions = [n for n in module["body"] if n["line"].startswith("func.func")]
-    assert len(functions) == 1
+    require(len(functions) == 1, 'len(functions) == 1')
     func = functions[0]
     args = re.findall(r"(%\w+): memref<([\dx]+)xi32>", func["line"])
-    assert args
+    require(args, 'args')
     rng, env, buffers = random.Random(seed), {}, []
     for name, dims in args:
         shape = [int(v) for v in dims.split("x")]
@@ -162,7 +163,7 @@ def compare(before, after, seeds=8):
     differences = []
     for seed in range(seeds):
         a, b = run(before, seed), run(after, seed)
-        assert len(a) == len(b)
+        require(len(a) == len(b), 'len(a) == len(b)')
         for index, (x, y) in enumerate(zip(a, b)):
             if x != y:
                 lane = next(i for i, pair in enumerate(zip(x, y)) if pair[0] != pair[1])

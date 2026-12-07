@@ -24,7 +24,8 @@ figure12:
 	$(PYTHON) scripts/recount.py --figures 12 --output $(RUN)/layout
 	$(PYTHON) scripts/plot.py --figures 12 --output $(RUN)/figures
 
-reproduce: figure7 applications figure12
+reproduce: check
+	$(MAKE) figure7 applications figure12
 
 build:
 	@test -n "$(LLVM_ROOT)" || (echo 'Set LLVM_ROOT to the pinned llvm-project checkout with build/'; exit 1)

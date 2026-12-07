@@ -69,7 +69,6 @@ def main():
     save()
     try:
         if args.action == 'reproduce':
-            execute(['make','check'],'check')
             execute(['make','reproduce',f'RUN=results/{tag}',f'JOBS={jobs}',f'TIMEOUT={timeout}'],'reproduce')
         else:
             execute(['make',args.action],args.action)

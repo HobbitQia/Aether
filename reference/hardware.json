@@ -8,6 +8,13 @@
     "controller_pct": 41.4,
     "spm_pct": 2.5
   },
+  "tile_breakdown_pct": {
+    "Template FUs": 10.3,
+    "Ctrl. Memory": 54.2,
+    "Register File": 10.1,
+    "Crossbar": 21.0,
+    "Other": 4.5
+  },
   "section_vi_f": {
     "power_mw": 344.8,
     "clock_mhz": 800.0

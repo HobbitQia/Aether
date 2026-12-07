@@ -1,6 +1,6 @@
 # Hardware
 
-Figure 12, Table II and Section VI-F describe the same physical implementation. Hardware evaluation checks the reported area and power against archived implementation reports and exports the saved layout. Run `make figure12 RUN=results/run1` to produce `table2.csv`, `hardware.json` and `checks.json` under `results/run1/layout/`, together with `results/run1/figures/figure12.pdf`.
+Figure 12, Table II and Section VI-F describe the same physical implementation. Hardware evaluation checks the reported area and power against archived implementation reports and exports the saved layout. Run `make figure12 RUN=results/run1` to produce `table2.csv`, `tile_breakdown.csv`, `hardware.json` and `checks.json` under `results/run1/layout/`, together with `results/run1/figures/figure12.pdf`.
 
 | Path | Contents |
 | --- | --- |
@@ -23,9 +23,22 @@ The reference RTL and revised implementation are separate archived snapshots who
 | Table II Controller area, 37,134.4 µm² | Read the `non_tile` aggregate used for the paper's Controller row |
 | Standard-cell area, 87,427.0 µm² | Cross-check tile, hierarchy and cell-type sums against the postRouteOpt summary |
 | Table II total, 89,694.0 µm², and top-level shares | Add the cited SPM area of 2,267.0 µm² and recompute the total and percentages |
+| Table II tile categories, 10.3%, 54.2%, 10.1%, 21.0% and 4.5% | Classify DEF cell instances and sum their areas for FUs, control memory, register files, crossbars and other logic |
 | Section VI-F power, 344.8 mW, at 800 MHz | Compare the detailed postRouteOpt power report with the physical-design summary and read the clock period |
 
-Area, power and percentage comparisons allow half a unit in the paper's last reported decimal place. Cross-checks between archived reports use their available numerical precision. The SPM value is an input from the cited SRAM study. The tile-internal percentages for FUs, control memory, register files, crossbars and other logic are not independently verified because the archived hierarchy does not provide the complete category assignment used in Table II.
+Area, power and percentage comparisons allow half a unit in the paper's last reported decimal place. Cross-checks between archived reports use their available numerical precision. The SPM value is an input from the cited SRAM study.
+
+Tile categories are reconstructed from the DEF `COMPONENTS` records, using each cell type's reported area divided by its instance count in `innovus_area_by_cell_type.csv`. Instance names under `tile__N` are assigned by the prefixes below, including flattened instances and completion-state registers such as `element_done` and `fu_crossbar_done`.
+
+| Category | Instance prefix within each tile |
+| --- | --- |
+| Template FUs | `element` |
+| Ctrl. Memory | `ctrl_mem` |
+| Register File | `register_cluster` |
+| Crossbar | `fu_crossbar` or `routing_crossbar` |
+| Other | Remaining tile instances, including constant memory and input queues |
+
+The script checks the complete cell-type inventory against the archived report and checks each tile's instance count and total area against `innovus_area_by_tile.csv`. Table II category percentages use the combined area of all 16 tiles as the denominator. `tile_breakdown.csv` also records each tile separately. DEF coordinates and boundary geometry are not used.
 
 Figure 12 is exported from the archived layout PDF, and the workflow does not rerun synthesis or place-and-route.
 

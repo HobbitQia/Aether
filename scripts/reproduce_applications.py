@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from common import ROOT
+from common import ROOT, application_configs
 
 
 def main():
@@ -15,11 +15,12 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--jobs',type=int,default=4)
     p.add_argument('--timeout',type=int,default=240)
+    p.add_argument('--config',type=Path,default=ROOT/'config/applications.json')
     args=p.parse_args()
     if args.jobs < 1 or args.timeout < 1:
         p.error('--jobs and --timeout must be positive integers')
     out=args.output.resolve();out.mkdir(parents=True,exist_ok=False)
-    configs=json.loads((ROOT/'config/applications.json').read_text())
+    configs=list(application_configs(args.config).values())
     def case(cfg):
         app=cfg['app'];commands=[]
         for conservative in [False,True]:
@@ -28,6 +29,7 @@ def main():
             unroll=['--uf-vector',*cfg['uf_vector']] if 'uf_vector' in cfg else ['--ufs',cfg['uf']]
             argv=list(map(str,[sys.executable,ROOT/'scripts/application_pipeline.py','--output',dest,'--apps',app,*unroll,'--jobs',1,'--timeout',args.timeout,'--area-cost-spec',ROOT/'config/area_model.json','--template-cost-spec',ROOT/'config/area_model.json','--schedule-outputs','--fusion-execution-model','legacy' if conservative else 'serial','--fusion-semantic-guards','--fusion-max-res-mii',cfg.get('max_res_mii',0),'--fusion-max-fanout',cfg.get('max_fanout',0)]))
             if conservative:argv+=['--stages','Full_on']
+            argv+=['--config',str(args.config.resolve())]
             with dest.with_suffix('.log').open('w') as log:subprocess.run(argv,stdout=log,stderr=subprocess.STDOUT,check=True)
             commands.append(argv)
             point=next((dest/app).glob('uf*'))

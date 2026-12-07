@@ -11,6 +11,24 @@ APPS = ['harris', 'resnet', 'lstm', 'llama']
 KERNELS = ['fir','latnrm','fft','dtw','spmv','conv','relu','histogram','mvt','gemm']
 
 
+def require(condition, detail):
+    """Validate input even when Python runs with optimization enabled."""
+    if not condition:
+        raise ValueError(detail)
+
+
+def application_configs(path):
+    configs = json.loads(Path(path).read_text())
+    result = {}
+    for cfg in configs:
+        app = cfg['app']
+        require(app in APPS and app not in result, f'Invalid or duplicate application: {app}')
+        for key in ['min_support', 'max_iter']:
+            require(type(cfg[key]) is int and cfg[key] > 0, f'{app}: {key} must be a positive integer')
+        result[app] = cfg
+    return result
+
+
 def write_csv(path, rows):
     if not rows:
         return

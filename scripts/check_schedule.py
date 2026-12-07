@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Independently check periodic template exclusivity and tile port events."""
 import argparse
+from common import require
 import json
 from pathlib import Path
 import re
@@ -33,36 +34,36 @@ def check(mapping, hardware):
         attrs = dict((k, int(v)) for k, v in INTEGER.findall(line))
         tid = attrs["template_id"]
         start = attrs["template_start"]
-        assert name in supported[tid], (name, tid, "unsupported binding")
+        require(name in supported[tid], (name, tid, "unsupported binding"))
         locs = [dict((k, int(v)) for k, v in INTEGER.findall(m[0])) for m in TILE.finditer(line)]
         tile = locs[0]["x"], locs[0]["y"]
-        assert all((l["x"], l["y"]) == tile for l in locs)
-        assert [l["time_step"] for l in locs] == list(range(start, start + len(locs)))
+        require(all((l["x"], l["y"]) == tile for l in locs), 'all((l["x"], l["y"]) == tile for l in locs)')
+        require([l["time_step"] for l in locs] == list(range(start, start + len(locs))), '[l["time_step"] for l in locs] == list(range(start, start + len(locs)))')
         outputs = re.search(r'template_output_cycles\s*=\s*array<i32:\s*([^>]+)>', line)
-        assert outputs, (ordinal, "missing output events")
+        require(outputs, (ordinal, "missing output events"))
         output_cycles = [int(v.strip()) for v in outputs[1].split(",")]
-        assert all(start <= c < start + len(locs) for c in output_cycles)
+        require(all(start <= c < start + len(locs) for c in output_cycles), 'all(start <= c < start + len(locs) for c in output_cycles)')
         if op["operation"] == "neura.fused_op" and 'result_output_cycles' in line:
             offsets = re.search(r'result_output_cycles\s*=\s*array<i32:\s*([^>]+)>', line)
             offsets = [int(v.strip()) for v in offsets[1].split(',')]
-            assert len(offsets) == result_count
-            assert sorted(set(start + v for v in offsets)) == sorted(output_cycles)
+            require(len(offsets) == result_count, 'len(offsets) == result_count')
+            require(sorted(set(start + v for v in offsets)) == sorted(output_cycles), 'sorted(set(start + v for v in offsets)) == sorted(output_cycles)')
             plan = next(p for t in templates if t['template_id'] == tid
                         for p in t['pattern_execution_plans'] if p['pattern_name'] == name)
-            assert plan['result_output_cycles'] == offsets
+            require(plan['result_output_cycles'] == offsets, "plan['result_output_cycles'] == offsets")
         ii = records[op["region"]]["ii"]
-        assert len(locs) <= ii, (ordinal, "self overlap")
+        require(len(locs) <= ii, (ordinal, "self overlap"))
         key = op["region"], *tile
         for loc in locs:
             k = *key, tid, loc["time_step"] % ii
-            assert k not in occupied, (ordinal, occupied.get(k), "template conflict", k)
+            require(k not in occupied, (ordinal, occupied.get(k), "template conflict", k))
             occupied[k] = ordinal
         k = *key, start % ii
-        assert k not in starts, (ordinal, starts.get(k), "input conflict", k)
+        require(k not in starts, (ordinal, starts.get(k), "input conflict", k))
         starts[k] = ordinal
         for cycle in output_cycles:
             k = *key, cycle % ii
-            assert k not in ends, (ordinal, ends.get(k), "output conflict", k)
+            require(k not in ends, (ordinal, ends.get(k), "output conflict", k))
             ends[k] = ordinal
     return dict(kernels=len(records), checked_operations=len(ops),
                 template_reservations=len(occupied), input_events=len(starts), output_events=len(ends))

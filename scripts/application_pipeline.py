@@ -18,7 +18,7 @@ import subprocess
 import sys
 import time
 
-from common import write_csv
+from common import write_csv, application_configs, require
 from primitives import account
 from metrics import parse, read
 
@@ -35,7 +35,7 @@ def main():
                    help="Per-source-loop UFs for one application, shared by every stage")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--timeout", type=int, default=120)
-    p.add_argument("--selection", type=Path, default=root / "data/selection.json")
+    p.add_argument("--config", type=Path, default=root / "config/applications.json")
     p.add_argument("--area-cost-spec", type=Path)
     p.add_argument("--template-cost-spec", type=Path)
     p.add_argument("--schedule-outputs", action="store_true")
@@ -60,8 +60,8 @@ def main():
         p.error("Use a new output directory, an existing compiler and positive run parameters")
     output.mkdir(parents=True)
     architecture = root / "config/application_architecture.yaml"
-    selection_path = args.selection.resolve()
-    selection = json.loads(selection_path.read_text())["figure8_candidates"]
+    config_path = args.config.resolve()
+    configs = application_configs(config_path)
     area_source = root / "data/area_model/fu_model.py"
     constants = {}
     for node in ast.parse(area_source.read_text()).body:
@@ -78,7 +78,7 @@ def main():
 
     base_counts = Counter(constants["TILE_FUS"])
     base_area = 16 * sum(cost(fu) for fu in constants["TILE_FUS"])
-    assert base_area == 2450528
+    require(base_area == 2450528, 'Unexpected baseline FU area')
 
     def area(path):
         templates = json.loads(path.read_text())["hardware_configuration"]["hardware_templates"]
@@ -92,7 +92,7 @@ def main():
                     unpriced.add(fu)
         return base_area + 16 * extra, templates, sorted(unpriced)
 
-    files = [architecture, selection_path, area_source, Path(__file__),
+    files = [architecture, config_path, area_source, Path(__file__),
              root / "scripts/legacy_latency.py", root / "scripts/primitives.py",
              root / "scripts/metrics.py"]
     for app in args.apps:
@@ -104,7 +104,7 @@ def main():
     run_info = dict(status="running", compiler=str(binary),
         inputs=[str(f) for f in files], apps=args.apps, ufs=args.ufs,
         jobs=args.jobs, timeout_seconds=args.timeout, latency_model="archived-delay",
-        mining={a: {k: selection[a][k] for k in ["min_support", "max_iter"]} for a in args.apps},
+        mining={a: {k: configs[a][k] for k in ["min_support", "max_iter"]} for a in args.apps},
         source="Figure8 single_func affine source for every variant",
         stages={"DFG": "kernel fusion off, dedicated template per pattern, inclusive mapping",
                 "+FU": "same DFG and latency as DFG, incremental-cost FU consolidation, inclusive mapping",
@@ -115,7 +115,7 @@ def main():
         area_model="Same all-template historical FU model as current Figure8; excludes full-chip overheads")
     (output / "run.json").write_text(json.dumps(run_info, indent=2) + "\n")
     run_info["stages"] = {k: v for k, v in run_info["stages"].items() if k in args.stages}
-    run_info["selection_file"] = str(selection_path)
+    run_info["config_file"] = str(config_path)
     run_info["area_filter_enabled"] = bool(args.area_cost_spec)
     run_info["template_cost_spec_enabled"] = bool(args.template_cost_spec)
     run_info["schedule_outputs"] = args.schedule_outputs
@@ -186,7 +186,7 @@ def main():
                 "--assign-accelerator", "--lower-memref-to-neura", "--lower-arith-to-neura", "--lower-builtin-to-neura",
                 "--lower-llvm-to-neura", "--promote-input-arg-to-const", "--fold-constant", "--canonicalize-return",
                 "--canonicalize-live-in", "--leverage-predicated-value", "--transform-ctrl-to-data-flow", "--fold-constant"], "lower_ops")
-            cfg = selection[app]
+            cfg = configs[app]
             mining = f"--iter-merge-pattern=min-support={cfg['min_support']} max-iter={cfg['max_iter']}"
             if args.area_cost_spec:
                 mining += f" area-cost-spec={args.area_cost_spec.resolve()}"
