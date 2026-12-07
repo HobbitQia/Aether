@@ -1,10 +1,10 @@
 ############################################################################
 # 1. 基础环境设置
 ############################################################################
-set work_path "/workspace/codes"
+set work_path "<WORK_DIR>"
 set lib_path [file join $work_path libs]
 set search_path [list . $work_path $lib_path]
-set output_path "${work_path}/code/phdyear0/jiajunswork/hpca_cgra_revised"
+set output_path "<OUTPUT_DIR>"
 set clock_period_ps 1250
 
 file mkdir $output_path
@@ -48,7 +48,7 @@ set link_library   [concat "*" $target_library]
 # 2) 新格式: {相对 work_path 的 .v 路径 顶层模块名 输出前缀}
 #    适合文件名与顶层模块名不同，或者设计文件放在子目录里的情况
 set design_list [list \
-    {code/phdyear0/jiajunswork/cgra.v Cgra4x4TemplateRTL cgra} \
+    {rtl/cgra.v Cgra4x4TemplateRTL cgra} \
 ]
 
 ############################################################################

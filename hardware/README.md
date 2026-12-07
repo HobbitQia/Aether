@@ -29,7 +29,7 @@ Table II uses the postRouteOpt standard-cell area: 50,292.6 for the tiles plus 3
 
 The power reports use different analysis settings: DC uses TT libraries at 0.7 V, whereas Innovus reports use the `WC_VIEW` analysis view at 0.77 V, with FF libraries listed in `power_postSynth.rpt`. The postRoute and postRouteOpt reports specify primary-input and sequential activity of 0.20 without an activity file. Their values are not interchangeable with the DC total. The paper uses the postRouteOpt total, rounded to 344.8 mW.
 
-Hostnames and local library-directory prefixes have been redacted from reports and the DEF header. Numerical results, library filenames and layout geometry are unchanged.
+Hostnames and local library-directory prefixes have been redacted from reports and the DEF header. Local directories in the revised synthesis script use placeholders. Numerical results, synthesis settings, library filenames and layout geometry are unchanged.
 
 ## Tools and settings
 
@@ -45,7 +45,7 @@ Versions are recorded in the archived synthesis reports and DEF header.
 | Timing constraints | Clock on `clk`; false path from `reset` |
 | Clock period | Reference script: 1000 ps (1 GHz); revised script, SDC and reports: 1250 ps (800 MHz) |
 
-The 1000 ps constraint belongs to the earlier reference synthesis script. The original [`revised/synthesize.tcl`](revised/synthesize.tcl) sets `clock_period_ps` to 1250, and [`revised/cgra.sdc`](revised/cgra.sdc) records a 1250 ps clock, matching the 800 MHz reports and paper. Both files were recovered identically from the revised implementation archive and `aso2hpca_freq800.zip`; their contents are preserved, including the original script paths. The revised script requires those paths to be adapted and its original RTL input to be supplied; running the reference script does not recreate the revised implementation. The software configurations also retain their 1 GHz setting, and `scripts/legacy_latency.py` quantizes template delays using 1000 ps. These are the mapping model's recorded settings, separate from the 800 MHz physical implementation; the AE does not establish physical timing closure for those schedules.
+The 1000 ps constraint belongs to the earlier reference synthesis script. The archived [`revised/synthesize.tcl`](revised/synthesize.tcl) sets `clock_period_ps` to 1250, and [`revised/cgra.sdc`](revised/cgra.sdc) records a 1250 ps clock, matching the 800 MHz reports and paper. Both files are archived from the revised 800 MHz synthesis run. Replace `<WORK_DIR>` and `<OUTPUT_DIR>` in the revised script with local directories; the script expects libraries under `<WORK_DIR>/libs/` and its original RTL input at `<WORK_DIR>/rtl/cgra.v`. Running the reference script does not recreate the revised implementation. The software configurations also retain their 1 GHz setting, and `scripts/legacy_latency.py` quantizes template delays using 1000 ps. These are the mapping model's recorded settings, separate from the 800 MHz physical implementation; the AE does not establish physical timing closure for those schedules.
 
 ## Run synthesis
 
