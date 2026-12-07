@@ -1,12 +1,17 @@
 # Aether-HPCA'27-AE
 
-Artifact for Figures 7, 8, 9 and 12, including compiler sources, toolchains, workloads, saved mappings and plotting scripts.
+This repo is for the HPCA 2027 paper **Aether: An Agile Framework for CGRA Customization via Coordinated Hierarchical Fusion**.
 
-| Figure | Experiment | Command |
-| --- | --- | --- |
-| 7 | Ten individual kernels | `make figure7` |
-| 8, 9 | Four applications and fusion-stage ablations | `make applications` |
-| 12 | Saved layout and DEF area calculation | `make figure12` |
+The artifact includes compiler sources, toolchains, workloads, saved mappings and plotting scripts for Figures 7, 8, 9 and 12.
+
+## Outline
+
+- [Setup](#setup)
+- [Reproduction](#reproduction)
+- [Expected results](#expected-results)
+- [Evaluation Details](#evaluation-details)
+- [Directory structure](#directory-structure)
+- [License](#license)
 
 ## Setup
 
@@ -14,9 +19,9 @@ Artifact for Figures 7, 8, 9 and 12, including compiler sources, toolchains, wor
 
 - Git and Git LFS.
 - Docker with daemon access, or Ubuntu 24.04 x86-64.
-- Approximately 4 CPU cores and 8 GB RAM. Reserve at least 10 GB of disk space for the checkout, Docker image and one run; building LLVM requires additional resources.
+- Reproduction requires approximately 4 CPU cores and 8 GB RAM. Reserve at least 10 GB of disk space for the checkout, Docker image and one run. Building LLVM from source requires additional memory and disk space.
 
-Native x86-64 is recommended. ARM hosts require `linux/amd64` emulation and may need a longer timeout. Setup requires network access; experiments run offline.
+Native x86-64 is recommended because ARM hosts require `linux/amd64` emulation and may need a longer timeout. Network access is required during setup, while the experiments run offline.
 
 ### 2. Clone
 
@@ -31,7 +36,7 @@ git lfs pull
 
 Do not skip `git lfs pull`: several bundled executables exceed 160 MB. Missing LFS downloads leave pointer files in place of binaries and cause Docker's executable version checks, such as `bin/kernel-opt --version`, to fail.
 
-Run all subsequent commands from the repository root. Choose Docker or local setup.
+Choose either Docker or local setup and run all subsequent commands from the repository root.
 
 ### 3a. Docker
 
@@ -44,7 +49,7 @@ The Ubuntu 24.04 image includes the toolchains and plotting dependencies.
 
 ### 3b. Local installation
 
-The bundled binaries require glibc ≥ 2.38 and GLIBCXX ≥ 3.4.30. Python 3.10 or newer is required; the scripts use only the standard library. The local workflow was checked on Ubuntu 24.04.4 with Python 3.12.3.
+The bundled binaries require glibc ≥ 2.38 and GLIBCXX ≥ 3.4.30. The scripts require Python 3.10 or newer and use only the standard library. The local workflow was checked on Ubuntu 24.04.4 with Python 3.12.3.
 
 ```sh
 sudo apt-get update
@@ -54,7 +59,7 @@ sudo apt-get install python3 make libstdc++6 zlib1g libffi8 libedit2 libtinfo6 \
 
 ### 4. Source build (optional)
 
-Reproduction uses the bundled executables. To rebuild, check out [llvm-project](https://github.com/llvm/llvm-project) at commit `6146a88f60492b520a36f8f8f3231e15f3cc6082`, then run:
+The reproduction workflow uses bundled executables, but the compiler sources can also be rebuilt locally. To rebuild, check out [llvm-project](https://github.com/llvm/llvm-project) at commit `6146a88f60492b520a36f8f8f3231e15f3cc6082`, then run:
 
 ```sh
 cmake -S /path/to/llvm-project/llvm -B /path/to/llvm-project/build -G Ninja \
@@ -64,7 +69,7 @@ cmake --build /path/to/llvm-project/build -j 4
 make build LLVM_ROOT=/path/to/llvm-project JOBS=4
 ```
 
-Figure 7 uses Clang 14.0.6 and `kernel-opt`; Figures 8/9 use `application-opt`.
+Figure 7 uses Clang 14.0.6 and `kernel-opt`, while Figures 8 and 9 use `application-opt`.
 
 ### 5. Hardware tools (optional)
 
@@ -81,7 +86,7 @@ docker run --rm --platform linux/amd64 --network none \
   -e RUN_TAG=run1 -e JOBS=4 -e TIMEOUT=240 aether-ae:latest
 ```
 
-The default workflow checks saved results, reruns Aether for Figures 7–9 and exports Figure 12. PDFs are in `docker-results/run1/figures/`; logs and mappings are under `docker-results/run1/`.
+The default workflow checks saved results, reruns Aether for Figures 7 to 9 and exports Figure 12. PDFs are in `docker-results/run1/figures/`, with logs and mappings under `docker-results/run1/`.
 
 Append `figures` after the image name to plot saved mappings, or `check` to recompute tables only. These modes write to `docker-results/figures/` and `docker-results/tables/`.
 
@@ -93,9 +98,9 @@ make figures     # Plot saved results
 make reproduce RUN=results/run1 JOBS=4 TIMEOUT=240
 ```
 
-Saved-result tables and plots are in `results/tables/` and `results/figures/`. Fresh mappings are under `RUN/kernels/` and `RUN/applications/`. Both workflows place all four PDFs in `RUN/figures/`; Figure 12 geometry checks are in `RUN/layout/`. The default local `RUN` is `results/run`.
+Saved-result tables and plots are in `results/tables/` and `results/figures/`, while fresh mappings are under `RUN/kernels/` and `RUN/applications/`. Both workflows place all four PDFs in `RUN/figures/` and Figure 12 geometry checks in `RUN/layout/`. Local execution uses `results/run` unless a different `RUN` path is specified.
 
-For either workflow, use a new `RUN_TAG` or `RUN` for each execution. `JOBS` controls parallelism; `TIMEOUT` is the per-stage limit in seconds. The default is 240; use 1800 for slower hosts or emulation. Direct scripts accept `--timeout`. Runs typically take a few minutes on a multicore workstation.
+For either workflow, use a new `RUN_TAG` or `RUN` for each execution. `JOBS` controls parallelism, while `TIMEOUT` sets the per-stage limit in seconds. The default timeout is 240 seconds, which can be increased to 1800 for slower hosts or emulation. Direct script invocations accept the same setting through `--timeout`. Runs typically take a few minutes on a multicore workstation.
 
 ### Validation and success criteria
 
@@ -103,9 +108,9 @@ Full reproduction automatically runs three checks:
 
 | Script | Validation |
 | --- | --- |
-| `recount.py` | Recomputes mapping metrics and compares kernel and application-stage results with `reference/figure7.csv` and `reference/figure9.csv`, using an absolute tolerance of `1e-8`. Figure 8 Aether results use the same Full mappings as Figure 9. |
+| `recount.py` | Recomputes kernel and application-stage metrics for comparison with `reference/figure7.csv` and `reference/figure9.csv`. The comparison uses an absolute tolerance of `1e-8`. Figure 8 Aether results use the same Full mappings as Figure 9. |
 | `check_schedule.py` | Independently checks template bindings, occupancy modulo II, template mutual exclusion and at most one input event and one output event per PE per cycle. |
-| `check_applications.py` | Checks all application-stage schedules. For Harris, LSTM and LLaMA, executes the task IR before and after fusion with eight seeds (0–7) and compares all argument buffers with independent reference implementations. For ResNet, verifies that fusion leaves the IR byte-identical. |
+| `check_applications.py` | Checks schedules for every application and fusion stage. For Harris, LSTM and LLaMA, executes task IR before and after fusion with eight seeds (0 to 7). All argument buffers are compared with independent reference implementations. For ResNet, verifies that fusion leaves the IR byte-identical. |
 
 A successful full run exits with code 0 and produces the following files. Here `RUN` is `results/run1` for the local example or `docker-results/run1` for Docker.
 
@@ -116,7 +121,7 @@ A successful full run exits with code 0 and produces the following files. Here `
 | `figures/figure7.pdf`, `figures/figure8.pdf`, `figures/figure9.pdf`, `figures/figure12.pdf` | All four PDFs generated |
 | `container_run.json` (Docker) | `"status": "passed"` and all recorded commands have exit code 0 |
 
-Kernel schedule-check details are saved in `kernels/figure7/<kernel>/Aether/check_schedule.log`. `make check` only recounts saved results; its success record is `results/tables/checks.json`.
+Kernel schedule-check details are saved in `kernels/figure7/<kernel>/Aether/check_schedule.log`. Running `make check` recounts saved results and writes its success record to `results/tables/checks.json`.
 
 ## Expected results
 
@@ -138,19 +143,19 @@ Key paper comparisons, computed from unrounded arithmetic means:
 | Figure 9 +FU / DFG AE | 1.30× | `applications/tables/figure9.csv` |
 | Figure 9 Full / +FU speedup | 1.31× | `applications/tables/figure9.csv` |
 
-Figure 12 exports the saved post-route layout and verifies a DEF die area of **306701.05 µm²**; synthesis and place-and-route are not rerun.
+Figure 12 exports the saved post-route layout and verifies a DEF die area of **306701.05 µm²**. This step uses archived results without rerunning synthesis or place-and-route.
 
-Settings are in `config/figure7.json` and `config/applications.json`. Fresh results are checked against `reference/`. Figures 8 and 9 share the same Full application results.
+Experiment settings are recorded in `config/figure7.json` and `config/applications.json`, and fresh results are checked against `reference/`. Figures 8 and 9 share the same Full application results.
 
-## Metrics and comparison data
+## Evaluation Details
 
-All experiments use a 4×4 array. Kernel speedup is baseline II / Aether II; application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count, weighted by execution within each application and capped at 100%.
+All experiments use a 4×4 array, with kernel speedup defined as baseline II / Aether II. Application speedup uses total cycles, summed as II × trip count across kernels. AE is speedup × baseline area / design area, using the supplied FU area model. Utilization counts mapped primitive operations, including fused bodies and overlapping operations, normalized by II × PE count. Application results are weighted by execution, and all reported utilization values are capped at 100%.
 
-Multiple primitives within fused templates and overlapping operations are counted separately, so the raw primitive-operation density can exceed 100%. For example, Aether's `spmv` mapping has a raw value of 126.25%, reported as 100%; both values are retained in `reference/figure7.csv`.
+Multiple primitives within fused templates and overlapping operations are counted separately, so the raw primitive-operation density can exceed 100%.
 
-The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale (`historical_area_units`), which cancels in the baseline-area/design-area ratio. AE for Figures 7–9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm².
+The FU estimates in `config/area_model.json` and `data/area_model/fu_model.py` use a common cost scale named `historical_area_units`. This scale cancels in the baseline-area/design-area ratio, and AE for Figures 7 to 9 excludes controller, control-memory and crossbar overheads. These FU estimates are distinct from the ASAP7 physical area breakdown in Table II and are not whole-chip areas in µm².
 
-Aether workloads are recompiled. Figure 7 baselines use saved mappings. Figure 8 baselines are in `data/figure8/comparisons.csv`: APEX/DSAGEN AE includes proportional estimates. Harris DSAGEN metrics are also proportional estimates: each current Aether metric is multiplied by the corresponding reference DSAGEN/Aether ratio in `data/figure8/harris_dsagen_ratio.csv`; these values are not fresh DSAGEN measurements.
+The workflow recompiles Aether workloads and uses saved mappings for Figure 7 baselines. Figure 8 baseline values are stored in `data/figure8/comparisons.csv`, including proportional estimates for APEX/DSAGEN AE and all three Harris DSAGEN metrics.
 
 ## Directory structure
 
@@ -161,11 +166,11 @@ Aether workloads are recompiled. Figure 7 baselines use saved mappings. Figure 8
 | `compiler/applications/` | Compiler for applications supplied as multi-kernel MLIR |
 | `config/` | Experiment parameters, architecture and area models |
 | `data/` | Inputs, saved mappings, templates and layout geometry |
-| `hardware/` | RTL, netlist and synthesis reports; see [hardware README](hardware/README.md) |
+| `hardware/` | RTL, netlist and synthesis reports, described in the [hardware README](hardware/README.md) |
 | `scripts/` | Compilation, result checks and plotting |
 | `figures/` | Plot styles |
 | `reference/` | Expected results |
 
 ## License
 
-Original Aether code is licensed under [Apache-2.0](LICENSE). Third-party components retain their respective licenses. LLVM/MLIR terms are included in [licenses/LLVM.txt](licenses/LLVM.txt); bundled Clang 14 package notices are in `bin/clang14/root/usr/share/doc/*/copyright`. The repository license does not grant rights to proprietary EDA tools or standard-cell libraries.
+Original Aether code is licensed under [Apache-2.0](LICENSE), while third-party components retain their respective licenses. LLVM/MLIR terms are included in [licenses/LLVM.txt](licenses/LLVM.txt), and bundled Clang 14 package notices are in `bin/clang14/root/usr/share/doc/*/copyright`. The repository license does not grant rights to proprietary EDA tools or standard-cell libraries.
